@@ -24,6 +24,7 @@
 #include <api/common/ListViewController.h>
 
 #include <airdcpp/core/header/typedefs.h>
+#include <airdcpp/favorites/FavHubGroup.h>
 #include <airdcpp/favorites/FavoriteManagerListener.h>
 
 
@@ -40,18 +41,40 @@ namespace webserver {
 		api_return handleGetHubs(ApiRequest& aRequest);
 		api_return handleGetHub(ApiRequest& aRequest);
 
+		api_return handleGetGroups(ApiRequest& aRequest);
+		api_return handleAddGroup(ApiRequest& aRequest);
+		api_return handleGetGroup(ApiRequest& aRequest);
+		api_return handleUpdateGroup(ApiRequest& aRequest);
+		api_return handleRemoveGroup(ApiRequest& aRequest);
+
 		void updateProperties(FavoriteHubEntryPtr& aEntry, const json& j, bool aNewHub);
+
+		static json serializeGroup(const FavHubGroup& aGroup) noexcept;
+		static json serializeGroups() noexcept;
+		static FavHubGroups getGroups() noexcept;
+
+		// Save the groups and apply the settings for connected hubs
+		static void saveGroups(const FavHubGroups& aGroups) noexcept;
+
+		// Change group of all hubs in the old group
+		static void moveGroupHubs(const string& aOldGroup, const string& aNewGroup) noexcept;
+
+		// Throws if the group doesn't exist
+		static string parseGroupParam(ApiRequest& aRequest, const FavHubGroups& aGroups);
+
+		// Throws if the name is in use, a possible existing name of the group being updated can be provided
+		static string parseGroupName(const json& aJson, const FavHubGroups& aGroups, const string& aCurrentName);
 
 		void on(FavoriteManagerListener::FavoriteHubAdded, const FavoriteHubEntryPtr& /*e*/)  noexcept override;
 		void on(FavoriteManagerListener::FavoriteHubRemoved, const FavoriteHubEntryPtr& e) noexcept override;
 		void on(FavoriteManagerListener::FavoriteHubUpdated, const FavoriteHubEntryPtr& e) noexcept override;
+		void on(FavoriteManagerListener::FavoriteHubsUpdated) noexcept override;
 
 		typedef ListViewController<FavoriteHubEntryPtr, FavoriteHubUtils::PROP_LAST> HubView;
 		HubView view;
 
 		static FavoriteHubEntryList getEntryList() noexcept;
 
-		static tribool deserializeTribool(const string& aFieldName, const json& aJson);
 		FavoriteHubEntryPtr parseFavoriteHubParam(ApiRequest& aRequest);
 	};
 }

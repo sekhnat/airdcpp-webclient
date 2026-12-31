@@ -55,6 +55,10 @@ namespace webserver {
 			PROP_FAV_SHOW_JOINS,
 			PROP_CHAT_NOTIFY,
 			PROP_LOG_HUB_CHAT,
+
+			PROP_EMAIL,
+			PROP_SEARCH_INTERVAL,
+			PROP_GROUP,
 			PROP_LAST
 		};
 
@@ -63,7 +67,16 @@ namespace webserver {
 		static int compareEntries(const FavoriteHubEntryPtr& a, const FavoriteHubEntryPtr& b, int aPropertyName) noexcept;
 		static std::string getStringInfo(const FavoriteHubEntryPtr& a, int aPropertyName) noexcept;
 		static double getNumericInfo(const FavoriteHubEntryPtr& a, int aPropertyName) noexcept;
+
+		// Update a single setting that is common for favorite hubs and favorite hub groups
+		// Returns false if there is no such setting
+		// Throws ArgumentException on invalid values
+		static bool updateHubSetting(HubSettings& settings_, const string& aKey, const json& aValue);
+
+		// Serialize settings that are supported by updateHubSetting
+		static json serializeHubSettings(const HubSettings& aSettings) noexcept;
 	private:
+		static tribool deserializeTribool(const string& aFieldName, const json& aJson);
 		static string getConnectStateStr(const FavoriteHubEntryPtr& aEntry) noexcept;
 		static string getConnectStateId(const FavoriteHubEntryPtr& aEntry) noexcept;
 	};

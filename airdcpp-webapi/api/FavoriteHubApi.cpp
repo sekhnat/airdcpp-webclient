@@ -23,7 +23,9 @@
 #include <web-server/JsonUtil.h>
 
 #include <airdcpp/favorites/FavoriteManager.h>
+#include <airdcpp/hub/ClientManager.h>
 #include <airdcpp/util/LinkUtil.h>
+#include <airdcpp/util/ValueGenerator.h>
 #include <airdcpp/share/ShareManager.h>
 
 
@@ -32,13 +34,19 @@ namespace webserver {
 		SubscribableApiModule(aSession, Access::FAVORITE_HUBS_VIEW),
 		view("favorite_hub_view", this, FavoriteHubUtils::propertyHandler, getEntryList) {
 
-		createSubscriptions({ "favorite_hub_created", "favorite_hub_updated", "favorite_hub_removed" });
+		createSubscriptions({ "favorite_hub_created", "favorite_hub_updated", "favorite_hub_removed", "favorite_hub_groups_updated" });
 
 		METHOD_HANDLER(Access::FAVORITE_HUBS_VIEW, METHOD_GET,		(RANGE_START_PARAM, RANGE_MAX_PARAM),	FavoriteHubApi::handleGetHubs);
 		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_POST,		(),										FavoriteHubApi::handleAddHub);
 		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_DELETE,	(TOKEN_PARAM),							FavoriteHubApi::handleRemoveHub);
 		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_PATCH,	(TOKEN_PARAM),							FavoriteHubApi::handleUpdateHub);
 		METHOD_HANDLER(Access::FAVORITE_HUBS_VIEW, METHOD_GET,		(TOKEN_PARAM),							FavoriteHubApi::handleGetHub);
+
+		METHOD_HANDLER(Access::FAVORITE_HUBS_VIEW, METHOD_GET,		(EXACT_PARAM("groups")),				FavoriteHubApi::handleGetGroups);
+		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_POST,		(EXACT_PARAM("groups")),				FavoriteHubApi::handleAddGroup);
+		METHOD_HANDLER(Access::FAVORITE_HUBS_VIEW, METHOD_GET,		(EXACT_PARAM("groups"), TTH_PARAM),		FavoriteHubApi::handleGetGroup);
+		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_PATCH,	(EXACT_PARAM("groups"), TTH_PARAM),		FavoriteHubApi::handleUpdateGroup);
+		METHOD_HANDLER(Access::FAVORITE_HUBS_EDIT, METHOD_DELETE,	(EXACT_PARAM("groups"), TTH_PARAM),		FavoriteHubApi::handleRemoveGroup);
 
 		FavoriteManager::getInstance()->addListener(this);
 	}
@@ -103,43 +111,150 @@ namespace webserver {
 				aEntry->setDescription(JsonUtil::parseValue<string>("hub_description", i.value()));
 			} else if (key == "password") {
 				aEntry->setPassword(JsonUtil::parseValue<string>("password", i.value()));
-			} else if (key == "nick") {
-				aEntry->get(HubSettings::Nick) = JsonUtil::parseValue<string>("nick", i.value());
-			} else if (key == "user_description") {
-				aEntry->get(HubSettings::Description) = JsonUtil::parseValue<string>("user_description", i.value());
-			} else if (key == "nmdc_encoding") {
-				aEntry->get(HubSettings::NmdcEncoding) = JsonUtil::parseValue<string>("nmdc_encoding", i.value());
-			} else if (key == "connection_mode_v4") {
-				aEntry->get(HubSettings::Connection) = JsonUtil::parseRangeValueDefault<int>("connection_mode_v4", i.value(), HUB_SETTING_DEFAULT_INT, SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_PASSIVE);
-			} else if (key == "connection_mode_v6") {
-				aEntry->get(HubSettings::Connection6) = JsonUtil::parseRangeValueDefault<int>("connection_mode_v6", i.value(), HUB_SETTING_DEFAULT_INT, SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_PASSIVE);
-			} else if (key == "connection_ip_v4") {
-				aEntry->get(HubSettings::UserIp4) = JsonUtil::parseValue<string>("connection_ip_v4", i.value());
-			} else if (key == "connection_ip_v6") {
-				aEntry->get(HubSettings::UserIp6) = JsonUtil::parseValue<string>("connection_ip_v6", i.value());
-			} else if (key == "show_joins") {
-				aEntry->get(HubSettings::ShowJoins) = deserializeTribool("show_joins", i.value());
-			} else if (key == "fav_show_joins") {
-				aEntry->get(HubSettings::FavShowJoins) = deserializeTribool("fav_show_joins", i.value());
-			} else if (key == "use_main_chat_notify") {
-				aEntry->get(HubSettings::ChatNotify) = deserializeTribool("use_main_chat_notify", i.value());
-			} else if (key == "log_main") {
-				aEntry->get(HubSettings::LogMainChat) = deserializeTribool("log_main", i.value());
-			} else if (key == "away_message") {
-				aEntry->get(HubSettings::AwayMsg) = JsonUtil::parseValue<string>("away_message", i.value());
+			} else if (key == "group") {
+				auto group = JsonUtil::parseValue<string>("group", i.value());
+				if (!group.empty() && !getGroups().contains(group)) {
+					JsonUtil::throwError("group", JsonException::ERROR_INVALID, "Favorite hub group " + group + " was not found");
+				}
+
+				aEntry->setGroup(group);
+			} else {
+				FavoriteHubUtils::updateHubSetting(*aEntry, key, i.value());
 			}
 		}
 	}
 
-	tribool FavoriteHubApi::deserializeTribool(const string& aFieldName, const json& aJson) {
-		auto value = JsonUtil::parseOptionalValue<bool>(aFieldName, aJson);
-		if (!value) {
-			return tribool(indeterminate);
-		}
+	// GROUPS
 
-		return *value;
+	// Groups have no tokens in the core and they can only be replaced all at once
+	static CriticalSection groupUpdateCS;
+
+	FavHubGroups FavoriteHubApi::getGroups() noexcept {
+		auto fm = FavoriteManager::getInstance();
+
+		RLock l(fm->getCS());
+		return fm->getFavHubGroupsUnsafe();
 	}
 
+	void FavoriteHubApi::saveGroups(const FavHubGroups& aGroups) noexcept {
+		auto fm = FavoriteManager::getInstance();
+		fm->setFavHubGroups(aGroups);
+		fm->setDirty();
+		fm->fire(FavoriteManagerListener::FavoriteHubsUpdated());
+
+		ClientManager::getInstance()->myInfoUpdated();
+	}
+
+	void FavoriteHubApi::moveGroupHubs(const string& aOldGroup, const string& aNewGroup) noexcept {
+		for (const auto& hub : FavoriteManager::getInstance()->getFavoriteHubs(aOldGroup)) {
+			hub->setGroup(aNewGroup);
+			FavoriteManager::getInstance()->onFavoriteHubUpdated(hub);
+		}
+	}
+
+	json FavoriteHubApi::serializeGroup(const FavHubGroup& aGroup) noexcept {
+		auto ret = FavoriteHubUtils::serializeHubSettings(aGroup.second);
+		ret["id"] = ValueGenerator::generatePathId(aGroup.first).toBase32();
+		ret["name"] = aGroup.first;
+		return ret;
+	}
+
+	json FavoriteHubApi::serializeGroups() noexcept {
+		return Serializer::serializeList(getGroups(), serializeGroup);
+	}
+
+	string FavoriteHubApi::parseGroupParam(ApiRequest& aRequest, const FavHubGroups& aGroups) {
+		const auto id = aRequest.getTTHParam();
+		for (const auto& name : aGroups | views::keys) {
+			if (ValueGenerator::generatePathId(name) == id) {
+				return name;
+			}
+		}
+
+		throw RequestException(http::status::not_found, "Favorite hub group " + id.toBase32() + " was not found");
+	}
+
+	string FavoriteHubApi::parseGroupName(const json& aJson, const FavHubGroups& aGroups, const string& aCurrentName) {
+		auto name = JsonUtil::getField<string>("name", aJson, false);
+		for (const auto& existing : aGroups | views::keys) {
+			// Hubs are matched to groups case-insensitively
+			if (existing != aCurrentName && Util::stricmp(existing, name) == 0) {
+				JsonUtil::throwError("name", JsonException::ERROR_EXISTS, "Group with the same name exists already");
+			}
+		}
+
+		return name;
+	}
+
+	api_return FavoriteHubApi::handleGetGroups(ApiRequest& aRequest) {
+		aRequest.setResponseBody(serializeGroups());
+		return http::status::ok;
+	}
+
+	api_return FavoriteHubApi::handleGetGroup(ApiRequest& aRequest) {
+		const auto groups = getGroups();
+		aRequest.setResponseBody(serializeGroup(*groups.find(parseGroupParam(aRequest, groups))));
+		return http::status::ok;
+	}
+
+	api_return FavoriteHubApi::handleAddGroup(ApiRequest& aRequest) {
+		const auto& reqJson = aRequest.getRequestBody();
+
+		Lock l(groupUpdateCS);
+		auto groups = getGroups();
+		const auto name = parseGroupName(reqJson, groups, Util::emptyString);
+
+		HubSettings settings;
+		for (const auto& i : reqJson.items()) {
+			FavoriteHubUtils::updateHubSetting(settings, i.key(), i.value());
+		}
+
+		groups[name] = settings;
+		saveGroups(groups);
+
+		aRequest.setResponseBody(serializeGroup({ name, settings }));
+		return http::status::ok;
+	}
+
+	api_return FavoriteHubApi::handleUpdateGroup(ApiRequest& aRequest) {
+		const auto& reqJson = aRequest.getRequestBody();
+
+		Lock l(groupUpdateCS);
+		auto groups = getGroups();
+		const auto oldName = parseGroupParam(aRequest, groups);
+		const auto newName = reqJson.contains("name") ? parseGroupName(reqJson, groups, oldName) : oldName;
+
+		auto settings = groups[oldName];
+		for (const auto& i : reqJson.items()) {
+			FavoriteHubUtils::updateHubSetting(settings, i.key(), i.value());
+		}
+
+		groups.erase(oldName);
+		groups[newName] = settings;
+
+		if (newName != oldName) {
+			moveGroupHubs(oldName, newName);
+		}
+
+		saveGroups(groups);
+
+		aRequest.setResponseBody(serializeGroup({ newName, settings }));
+		return http::status::ok;
+	}
+
+	api_return FavoriteHubApi::handleRemoveGroup(ApiRequest& aRequest) {
+		Lock l(groupUpdateCS);
+		auto groups = getGroups();
+		const auto name = parseGroupParam(aRequest, groups);
+
+		groups.erase(name);
+		moveGroupHubs(name, Util::emptyString);
+		saveGroups(groups);
+		return http::status::no_content;
+	}
+
+
+	// HUBS
 	api_return FavoriteHubApi::handleAddHub(ApiRequest& aRequest) {
 		const auto& reqJson = aRequest.getRequestBody();
 
@@ -204,5 +319,9 @@ namespace webserver {
 		maybeSend("favorite_hub_updated", [&] {
 			return Serializer::serializeItem(e, FavoriteHubUtils::propertyHandler);
 		});
+	}
+
+	void FavoriteHubApi::on(FavoriteManagerListener::FavoriteHubsUpdated) noexcept {
+		maybeSend("favorite_hub_groups_updated", [&] { return serializeGroups(); });
 	}
 }
