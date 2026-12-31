@@ -208,6 +208,7 @@ namespace webserver {
 			{ "message_counts", MessageUtils::serializeCacheInfo(aClient->getCache(), MessageUtils::serializeUnreadChat) },
 			{ "encryption", Serializer::serializeEncryption(aClient->getEncryptionInfo(), aClient->isTrusted()) },
 			{ "settings", HubInfo::serializeSettings(aClient) },
+			{ "operator", aClient->isOp() },
 		};
 	}
 

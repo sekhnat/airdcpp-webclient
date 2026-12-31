@@ -162,6 +162,7 @@ namespace webserver {
 			{ "queued_count", aSearch->getQueueCount() },
 			{ "result_count", aSearch->getResultCount() },
 			{ "query", SearchEntity::serializeSearchQuery(aSearch->getCurrentParams()) },
+			{ "free_slots_only", aSearch->getFreeSlotsOnly() },
 		};
 	}
 

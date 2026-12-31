@@ -180,12 +180,14 @@ namespace webserver {
 		// Parse request
 		auto s = FileSearchParser::parseSearch(reqJson, false);
 		auto hubs = Deserializer::deserializeHubUrls(reqJson);
+		auto freeSlotsOnly = JsonUtil::getOptionalFieldDefault<bool>("free_slots_only", reqJson, false);
 
 		if (s->priority <= Priority::NORMAL && ClientManager::getInstance()->hasSearchQueueOverflow()) {
 			aRequest.setResponseErrorStr("Search queue overflow");
 			return http::status::service_unavailable;
 		}
 
+		search->setFreeSlotsOnly(freeSlotsOnly);
 		auto queueResult = search->hubSearch(hubs, s);
 		if (queueResult.queuedHubUrls.empty() && !queueResult.error.empty()) {
 			aRequest.setResponseErrorStr(queueResult.error);
