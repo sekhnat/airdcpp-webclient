@@ -32,6 +32,8 @@
 
 namespace webserver {
 
+	class DirectSearchQueue;
+
 	class FilelistInfo : public SubApiModule<CID, FilelistInfo, std::string, HookApiModule>, private DirectoryListingListener {
 	public:
 		using Ptr = shared_ptr<FilelistInfo>;
@@ -55,6 +57,8 @@ namespace webserver {
 		api_return handleSetRead(ApiRequest& aRequest);
 		api_return handleGetItems(ApiRequest& aRequest);
 		api_return handleGetItem(ApiRequest& aRequest);
+		api_return handleDiff(ApiRequest& aRequest);
+		api_return handleReload(ApiRequest& aRequest);
 
 		DirectoryListing::DirectoryPtr ensureCurrentDirectoryLoaded() const;
 
@@ -85,6 +89,14 @@ namespace webserver {
 		void updateItems(const string& aPath) noexcept;
 
 		SharedMutex cs;
+
+#ifdef HAVE_CORE_MODULES
+		api_return handleSearch(ApiRequest& aRequest);
+
+		// Searches that are waiting for results from the remote user
+		const shared_ptr<DirectSearchQueue> directSearches;
+		TimerPtr directSearchTimer;
+#endif
 	};
 
 	using FilelistInfoPtr = FilelistInfo::Ptr;

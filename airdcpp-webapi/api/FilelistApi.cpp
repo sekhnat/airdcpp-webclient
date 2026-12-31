@@ -119,13 +119,19 @@ namespace webserver {
 		addAsyncTask([
 			hintedUser = Deserializer::deserializeHintedUser(reqJson),
 			directory = Validation::validateAdcDirectoryPath(JsonUtil::getOptionalFieldDefault<string>("directory", reqJson, ADC_ROOT_STR)),
+			fullList = JsonUtil::getOptionalFieldDefault<bool>("full_list", reqJson, false),
 			complete = aRequest.defer(),
 			caller = aRequest.getOwnerPtr()
 		]{
 			DirectoryListingPtr dl = nullptr;
 			try {
 				auto listData = FilelistAddData(hintedUser, caller, directory);
-				dl = DirectoryListingManager::getInstance()->openRemoteFileListHookedThrow(listData, QueueItem::FLAG_PARTIAL_LIST | QueueItem::FLAG_CLIENT_VIEW);
+				QueueItem::Flags flags = QueueItem::FLAG_CLIENT_VIEW;
+				if (!fullList) {
+					flags.setFlag(QueueItem::FLAG_PARTIAL_LIST);
+				}
+
+				dl = DirectoryListingManager::getInstance()->openRemoteFileListHookedThrow(listData, flags.getFlags());
 			} catch (const Exception& e) {
 				complete(http::status::bad_request, nullptr, ApiRequest::toResponseErrorStr(e.getError()));
 				return;

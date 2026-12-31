@@ -21,15 +21,102 @@
 #include <api/FilelistInfo.h>
 
 #include <api/common/Deserializer.h>
+#include <api/common/FileSearchParser.h>
 #include <api/common/Validation.h>
 #include <web-server/JsonUtil.h>
 
 #include <airdcpp/hub/Client.h>
 #include <airdcpp/filelist/DirectoryListingManager.h>
+#include <airdcpp/search/SearchQuery.h>
+#include <airdcpp/search/SearchResult.h>
+#include <airdcpp/share/ShareManager.h>
+#include <airdcpp/share/ShareSearchInfo.h>
 #include <airdcpp/util/PathUtil.h>
+
+#ifdef HAVE_CORE_MODULES
+#include <airdcpp/modules/DirectoryListingSearch.h>
+#include <airdcpp/modules/DirectSearch.h>
+#endif
 
 
 namespace webserver {
+#ifdef HAVE_CORE_MODULES
+	static json serializeSearchPaths(const OrderedStringSet& aPaths, bool aTimedOut) noexcept {
+		return {
+			{ "paths", aPaths },
+			{ "timed_out", aTimedOut },
+		};
+	}
+
+	// Shared with the pending tasks as the filelist may be closed while the search is still being initialized
+	class DirectSearchQueue {
+	public:
+		void add(const HintedUser& aUser, const SearchPtr& aSearch, const ApiCompletionF& aCompletionF) {
+			// Fires hooks, don't lock
+			auto directSearch = make_unique<DirectSearch>(aUser, aSearch);
+
+			{
+				Lock l(cs);
+				if (!closed) {
+					items.push_back({ std::move(directSearch), aCompletionF });
+					return;
+				}
+			}
+
+			completeClosed(aCompletionF);
+		}
+
+		void checkFinished() {
+			vector<Item> finished;
+
+			{
+				Lock l(cs);
+				std::erase_if(items, [&finished](Item& aItem) {
+					if (!aItem.search->finished()) {
+						return false;
+					}
+
+					finished.push_back(std::move(aItem));
+					return true;
+				});
+			}
+
+			for (const auto& item : finished) {
+				OrderedStringSet paths;
+				item.search->getAdcPaths(paths, true);
+				item.completionF(http::status::ok, serializeSearchPaths(paths, item.search->hasTimedOut()), nullptr);
+			}
+		}
+
+		void close() {
+			vector<Item> pending;
+
+			{
+				Lock l(cs);
+				closed = true;
+				pending.swap(items);
+			}
+
+			for (const auto& item : pending) {
+				completeClosed(item.completionF);
+			}
+		}
+	private:
+		struct Item {
+			unique_ptr<DirectSearch> search;
+			ApiCompletionF completionF;
+		};
+
+		static void completeClosed(const ApiCompletionF& aCompletionF) {
+			aCompletionF(http::status::gone, nullptr, ApiRequest::toResponseErrorStr("Filelist was closed"));
+		}
+
+		CriticalSection cs;
+		vector<Item> items;
+		bool closed = false;
+	};
+#endif
+
 	const StringList FilelistInfo::subscriptionList = {
 		"filelist_updated"
 	};
@@ -38,6 +125,10 @@ namespace webserver {
 		SubApiModule(aParentModule, aFilelist->getUser()->getCID().toBase32()), 
 		dl(aFilelist),
 		directoryView("filelist_view", this, FilelistUtils::propertyHandler, std::bind(&FilelistInfo::getCurrentViewItems, this))
+#ifdef HAVE_CORE_MODULES
+		, directSearches(make_shared<DirectSearchQueue>()),
+		directSearchTimer(getTimer([queue = directSearches] { queue->checkFinished(); }, 250))
+#endif
 	{
 		createSubscriptions(subscriptionList);
 
@@ -48,10 +139,20 @@ namespace webserver {
 
 		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_GET,		(EXACT_PARAM("items"), RANGE_START_PARAM, RANGE_MAX_PARAM), FilelistInfo::handleGetItems);
 		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_GET,		(EXACT_PARAM("items"), TOKEN_PARAM),						FilelistInfo::handleGetItem);
+
+		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("diff")),										FilelistInfo::handleDiff);
+		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("reload")),									FilelistInfo::handleReload);
+#ifdef HAVE_CORE_MODULES
+		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("search")),									FilelistInfo::handleSearch);
+#endif
 	}
 
 	void FilelistInfo::init() noexcept {
 		dl->addListener(this);
+
+#ifdef HAVE_CORE_MODULES
+		directSearchTimer->start(false);
+#endif
 
 		if (dl->isLoaded()) {
 			auto start = GET_TICK();
@@ -67,6 +168,11 @@ namespace webserver {
 	}
 
 	FilelistInfo::~FilelistInfo() {
+#ifdef HAVE_CORE_MODULES
+		directSearchTimer->stop(true);
+		directSearches->close();
+#endif
+
 		dl->removeListener(this);
 	}
 
@@ -182,6 +288,125 @@ namespace webserver {
 		return http::status::no_content;
 	}
 
+	api_return FilelistInfo::handleDiff(ApiRequest& aRequest) {
+		const auto& reqJson = aRequest.getRequestBody();
+
+		if (!dl->isLoaded()) {
+			aRequest.setResponseErrorStr("Filelist has not finished loading yet");
+			return http::status::service_unavailable;
+		}
+
+		if (dl->getPartialList() && !dl->getIsOwnList()) {
+			aRequest.setResponseErrorStr("Partial filelists can't be compared");
+			return http::status::bad_request;
+		}
+
+		const auto otherListId = JsonUtil::getOptionalField<string>("filelist_id", reqJson);
+		const auto shareProfile = Deserializer::deserializeOptionalShareProfile(reqJson);
+		if (!!otherListId == !!shareProfile) {
+			aRequest.setResponseErrorStr("Either filelist_id or share_profile must be provided");
+			return http::status::bad_request;
+		}
+
+		if (shareProfile) {
+			dl->addListDiffTask(Util::toString(*shareProfile), true);
+			return http::status::no_content;
+		}
+
+		const auto otherCID = Deserializer::parseCID(*otherListId);
+		if (otherCID == getId()) {
+			aRequest.setResponseErrorStr("Filelist can't be compared with itself");
+			return http::status::bad_request;
+		}
+
+		const auto lists = DirectoryListingManager::getInstance()->getLists();
+		const auto other = ranges::find_if(lists | views::values, [&otherCID](const DirectoryListingPtr& aList) {
+			return aList->getToken() == otherCID;
+		});
+
+		if (other.base() == lists.end()) {
+			aRequest.setResponseErrorStr("Filelist " + *otherListId + " was not found");
+			return http::status::not_found;
+		}
+
+		const auto& otherList = *other;
+		if (!otherList->getIsOwnList() && (otherList->getPartialList() || !otherList->isLoaded())) {
+			aRequest.setResponseErrorStr("The other filelist is partial or it has not finished loading yet");
+			return http::status::bad_request;
+		}
+
+		// Own lists use the share profile as file name
+		dl->addListDiffTask(otherList->getFileName(), otherList->getIsOwnList());
+		return http::status::no_content;
+	}
+
+	api_return FilelistInfo::handleReload(ApiRequest& aRequest) {
+		if (!dl->isLoaded()) {
+			aRequest.setResponseErrorStr("Filelist has not finished loading yet");
+			return http::status::service_unavailable;
+		}
+
+		if (!dl->getPartialList()) {
+			dl->addFullListTask(ADC_ROOT_STR);
+		} else {
+			dl->addDirectoryChangeTask(ADC_ROOT_STR, DirectoryListing::DirectoryLoadType::CHANGE_RELOAD);
+		}
+
+		return http::status::no_content;
+	}
+
+#ifdef HAVE_CORE_MODULES
+	api_return FilelistInfo::handleSearch(ApiRequest& aRequest) {
+		auto s = FileSearchParser::parseSearch(aRequest.getRequestBody(), true);
+		s->returnParents = true;
+
+		if (!dl->isLoaded()) {
+			aRequest.setResponseErrorStr("Filelist has not finished loading yet");
+			return http::status::service_unavailable;
+		}
+
+		if (dl->getPartialList() && !dl->getIsOwnList() && !dl->getUser()->isNMDC()) {
+			// The full content is known only by the remote user
+			if (!dl->getUser()->isOnline()) {
+				aRequest.setResponseErrorStr(STRING(USER_OFFLINE));
+				return http::status::bad_request;
+			}
+
+			addAsyncTask([queue = directSearches, user = dl->getHintedUser(), s, complete = aRequest.defer()] {
+				queue->add(user, s, complete);
+			});
+
+			return CODE_DEFERRED;
+		}
+
+		// The task is run by the list itself
+		dl->addAsyncTask([list = dl.get(), s, complete = aRequest.defer()] {
+			OrderedStringSet paths;
+
+			unique_ptr<SearchQuery> matcher(SearchQuery::fromSearch(s));
+			if (list->getPartialList() && list->getIsOwnList()) {
+				SearchResultList results;
+				ShareSearch shareSearch(*matcher, list->getShareProfile(), nullptr, s->path);
+				try {
+					ShareManager::getInstance()->search(results, shareSearch);
+				} catch (const ShareException&) {
+					// The path doesn't exist, no results
+				}
+
+				for (const auto& sr : results) {
+					paths.insert(sr->getAdcFilePath());
+				}
+			} else if (const auto dir = list->findDirectoryUnsafe(s->path); dir) {
+				DirectoryListingSearch::searchRecursive(dir, paths, *matcher);
+			}
+
+			complete(http::status::ok, serializeSearchPaths(paths, false), nullptr);
+		});
+
+		return CODE_DEFERRED;
+	}
+#endif
+
 	api_return FilelistInfo::handleSetRead(ApiRequest&) {
 		dl->setRead();
 		return http::status::no_content;
@@ -248,7 +473,11 @@ namespace webserver {
 		}
 
 		directoryView.resetItems();
-		onSessionUpdated({ { "location", serializeLocation(dl) }, { "read", dl->isRead() } });
+		onSessionUpdated({
+			{ "location", serializeLocation(dl) },
+			{ "read", dl->isRead() },
+			{ "partial_list", dl->getPartialList() },
+		});
 	}
 
 	void FilelistInfo::on(DirectoryListingListener::LoadingFailed, const string&) noexcept {
