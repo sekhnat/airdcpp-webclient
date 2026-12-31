@@ -34,6 +34,12 @@
 #include <airdcpp/hub/ClientManager.h>
 #include <airdcpp/settings/SettingsManager.h>
 
+#ifdef HAVE_CORE_MODULES
+#include <airdcpp/modules/ADLSearch.h>
+#include <airdcpp/modules/AutoSearchManager.h>
+#include <airdcpp/modules/RSSManager.h>
+#endif
+
 #include <web-server/FileServer.h>
 #include <web-server/HttpManager.h>
 #include <web-server/WebServerManager.h>
@@ -118,6 +124,13 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 		nullptr, // wizard
 		progressF,
 		[&] {
+#ifdef HAVE_CORE_MODULES
+			// Modules may listen to the setting load events so they must be created before the settings are loaded
+			ADLSearchManager::newInstance();
+			AutoSearchManager::newInstance();
+			RSSManager::newInstance();
+#endif
+
 			// Add the command listeners here so that we won't miss any messages while loading
 			auto cdmHub = aStartupParams.hasParam("--cdm-hub");
 			auto cdmClient = aStartupParams.hasParam("--cdm-client");
@@ -127,6 +140,12 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 			}
 		}, // module init
 		[&](StartupLoader& aLoader) { // module load
+#ifdef HAVE_CORE_MODULES
+			AutoSearchManager::getInstance()->load();
+			RSSManager::getInstance()->load();
+			ADLSearchManager::getInstance()->load();
+#endif
+
 			auto webResources = aStartupParams.getValue("--web-resources");
 			aLoader.stepF(STRING(WEB_SERVER));
 			serverStarted = wsm->startup(
@@ -166,6 +185,12 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 
 
 void unloadModules(StepFunction& aStepF, ProgressFunction&) {
+#ifdef HAVE_CORE_MODULES
+	AutoSearchManager::getInstance()->save();
+	RSSManager::getInstance()->save(true);
+	ADLSearchManager::getInstance()->save(true);
+#endif
+
 	aStepF("Stopping web server");
 	webserver::WebServerManager::getInstance()->stop();
 	webserver::WebServerManager::getInstance()->save(webErrorF);
@@ -173,6 +198,12 @@ void unloadModules(StepFunction& aStepF, ProgressFunction&) {
 
 void destroyModules() {
 	webserver::WebServerManager::deleteInstance();
+
+#ifdef HAVE_CORE_MODULES
+	ADLSearchManager::deleteInstance();
+	AutoSearchManager::deleteInstance();
+	RSSManager::deleteInstance();
+#endif
 }
 
 void Client::shutdown() {
