@@ -460,6 +460,14 @@ namespace webserver {
 			return;
 		}
 
+		if (!dl->getPartialList()) {
+			// Content information of directories is received only for partial lists
+			curDir->setContentInfo(curDir->getContentInfoRecursive(false));
+			for (const auto& d : curDir->directories | views::values) {
+				d->setContentInfo(d->getContentInfoRecursive(false));
+			}
+		}
+
 		for (const auto& d : curDir->directories | views::values)
 			newItems.emplace_back(std::make_shared<FilelistItemInfo>(d, dl->getShareProfile()));
 		for (const auto& f : curDir->files)
