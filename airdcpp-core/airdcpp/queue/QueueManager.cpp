@@ -147,6 +147,8 @@ void QueueManager::recheckBundle(QueueToken aBundleToken) noexcept {
 	// prepare for checking
 	auto oldPrio = b->getPriority();
 	auto oldStatus = b->getStatus();
+	auto oldAutoPrio = b->getAutoPriority();
+	auto oldResumeTime = b->getResumeTime();
 
 	setBundlePriority(b, Priority::PAUSED_FORCE);
 	Thread::sleep(1000);
@@ -169,7 +171,13 @@ void QueueManager::recheckBundle(QueueToken aBundleToken) noexcept {
 
 	b->setStatus(oldStatus);
 	handleFailedRecheckItems(failedItems);
-	setBundlePriority(b, oldPrio);
+	setBundlePriority(b, oldPrio, false, oldResumeTime);
+	if (oldAutoPrio) {
+		setBundlePriority(b, Priority::DEFAULT);
+	}
+
+	// The restored status won't be reported if the priority wasn't changed (paused and finished bundles)
+	fire(QueueManagerListener::BundlePriority(), b);
 }
 
 void QueueManager::recheckFiles(const QueueItemList& aQL) noexcept {
@@ -186,6 +194,7 @@ void QueueManager::recheckFiles(const QueueItemList& aQL) noexcept {
 		}
 
 		auto oldPrio = q->getPriority();
+		auto oldAutoPrio = q->getAutoPriority();
 		setQIPriority(q, Priority::PAUSED_FORCE);
 		if (running) {
 			Thread::sleep(1000);
@@ -195,7 +204,7 @@ void QueueManager::recheckFiles(const QueueItemList& aQL) noexcept {
 			failedItems.push_back(q);
 		}
 
-		setQIPriority(q, oldPrio);
+		setQIPriority(q, oldAutoPrio ? Priority::DEFAULT : oldPrio);
 	}
 
 	handleFailedRecheckItems(failedItems);
