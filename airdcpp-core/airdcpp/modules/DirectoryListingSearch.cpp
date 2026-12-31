@@ -133,7 +133,7 @@ string DirectoryListingSearch::getCurrentSearchPath() const noexcept {
 	return *curResult;
 }
 
-void DirectoryListingSearch::searchRecursive(const DirectoryListing::DirectoryPtr& aDir, OrderedStringSet& aResults, SearchQuery& aStrings) const noexcept {
+void DirectoryListingSearch::searchRecursive(const DirectoryListing::DirectoryPtr& aDir, OrderedStringSet& aResults, SearchQuery& aStrings) noexcept {
 	if (aDir->isVirtual())
 		return;
 

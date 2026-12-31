@@ -49,6 +49,9 @@ public:
 
 	bool supportsASCH() const noexcept;
 	string getCurrentSearchPath() const noexcept;
+
+	// Collect paths of the directories containing matching items (may only be called from the filelist thread)
+	static void searchRecursive(const DirectoryListing::DirectoryPtr& aDir, OrderedStringSet& aResults, SearchQuery& aStrings) noexcept;
 private:
 	void on(TimerManagerListener::Second, uint64_t aTick) noexcept override;
 
@@ -62,8 +65,6 @@ private:
 	unique_ptr<DirectSearch> directSearch;
 
 	DirectoryListingPtr list;
-
-	void searchRecursive(const DirectoryListing::DirectoryPtr& aDir, OrderedStringSet& aResults, SearchQuery& aStrings) const noexcept;
 
 	FailedCallback failedHandler;
 };

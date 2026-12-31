@@ -438,6 +438,9 @@ void DirectoryListing::listDiffImpl(const string& aFile, bool aOwnList) {
 
 	root->filterList(l);
 
+	// The previous location may have been removed and the content information is outdated in any case
+	updateCurrentLocation(root);
+
 	fire(DirectoryListingListener::LoadingFinished(), start, ADC_ROOT_STR, static_cast<uint8_t>(DirectoryLoadType::CHANGE_NORMAL));
 }
 
