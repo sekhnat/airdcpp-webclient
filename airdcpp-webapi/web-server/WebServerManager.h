@@ -25,6 +25,8 @@
 #include "WebServerManagerListener.h"
 #include "IServerEndpoint.h"
 
+#include <airdcpp/forward.h>
+#include <airdcpp/core/queue/DispatcherQueue.h>
 #include <airdcpp/message/Message.h>
 #include <airdcpp/core/Singleton.h>
 #include <airdcpp/core/Speaker.h>
@@ -65,6 +67,11 @@ namespace webserver {
 
 		// Run a task in the task thread pool
 		void addAsyncTask(Callback&& aCallback) noexcept;
+
+		// Run a blocking task that may take minutes to finish
+		// Those would otherwise reserve the task threads, which are also needed for running hooks and timers
+		// The tasks are run one by one in a separate thread
+		void addLongTask(Callback&& aCallback) noexcept;
 
 		WebServerManager();
 		~WebServerManager() override;
@@ -186,6 +193,8 @@ namespace webserver {
 		// Calling hooks and handling the hook return data must be handled by separate thread pools to avoid the case when 
 		// all task threads are waiting for a hook response (and there are no threads left to handle those)
 		unique_ptr<boost::thread_group> task_threads;
+
+		unique_ptr<DispatcherQueue> longTasks;
 
 		Callback shutdownF;
 	};

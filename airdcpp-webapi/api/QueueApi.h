@@ -83,6 +83,17 @@ namespace webserver {
 		api_return handleSearchBundleAlternates(ApiRequest& aRequest);
 		api_return handleShareBundle(ApiRequest& aRequest);
 
+		api_return handleBundleSequential(ApiRequest& aRequest);
+		api_return handleBundleSlowDisconnect(ApiRequest& aRequest);
+		api_return handleRecheckBundle(ApiRequest& aRequest);
+
+		api_return handleGetBadBundleSources(ApiRequest& aRequest);
+		api_return handleReaddBundleSource(ApiRequest& aRequest);
+		api_return handleRemoveOfflineBundleSources(ApiRequest& aRequest);
+
+		// Report changes in properties that have no core events (other sessions won't be notified)
+		void onBundlePropertyChanged(const BundlePtr& aBundle, int aProperty);
+
 		// FILES
 
 		// Throws if the file can't be found
@@ -97,6 +108,11 @@ namespace webserver {
 
 		api_return handleFilePriority(ApiRequest& aRequest);
 		api_return handleSearchFileAlternates(ApiRequest& aRequest);
+		api_return handleRecheckFile(ApiRequest& aRequest);
+
+		api_return handleGetBadFileSources(ApiRequest& aRequest);
+		api_return handleReaddFileSource(ApiRequest& aRequest);
+		api_return handleRemoveOfflineFileSources(ApiRequest& aRequest);
 
 		api_return handleGetFileSegments(ApiRequest& aRequest);
 		api_return handleAddFileSegment(ApiRequest& aRequest);

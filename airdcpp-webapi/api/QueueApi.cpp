@@ -97,6 +97,14 @@ namespace webserver {
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("search")),			QueueApi::handleSearchBundleAlternates);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("share")),			QueueApi::handleShareBundle);
 
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sequential")),		QueueApi::handleBundleSequential);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("slow_disconnect")),	QueueApi::handleBundleSlowDisconnect);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("recheck")),			QueueApi::handleRecheckBundle);
+
+		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad")),							QueueApi::handleGetBadBundleSources);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad"), CID_PARAM, EXACT_PARAM("readd")),	QueueApi::handleReaddBundleSource);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("remove_offline")),				QueueApi::handleRemoveOfflineBundleSources);
+
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("files"), TTH_PARAM),										QueueApi::handleGetFilesByTTH);
 
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("files"), TOKEN_PARAM),									QueueApi::handleGetFile);
@@ -106,6 +114,12 @@ namespace webserver {
 
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("sources")),			QueueApi::handleGetFileSources);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_DELETE,	(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("sources"), CID_PARAM),	QueueApi::handleRemoveFileSource);
+
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("recheck")),			QueueApi::handleRecheckFile);
+
+		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad")),							QueueApi::handleGetBadFileSources);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad"), CID_PARAM, EXACT_PARAM("readd")),	QueueApi::handleReaddFileSource);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("remove_offline")),				QueueApi::handleRemoveOfflineFileSources);
 
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("segments")),														QueueApi::handleGetFileSegments);
 		// METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("files"), TOKEN_PARAM, EXACT_PARAM("segments"), NUM_PARAM(SEGMENT_START), NUM_PARAM(SEGMENT_SIZE)),	QueueApi::handleAddFileSegment);
@@ -520,10 +534,131 @@ namespace webserver {
 
 	api_return QueueApi::handleBundlePriority(ApiRequest& aRequest) {
 		auto b = getBundle(aRequest);
-		auto priority = Deserializer::deserializePriority(aRequest.getRequestBody(), true);
+		const auto& reqJson = aRequest.getRequestBody();
+		auto priority = Deserializer::deserializePriority(reqJson, true);
 
-		QueueManager::getInstance()->setBundlePriority(b, priority);
+		auto resumeTime = JsonUtil::getOptionalField<time_t>("resume_time", reqJson);
+		if (resumeTime) {
+			if (priority != Priority::PAUSED_FORCE) {
+				JsonUtil::throwError("resume_time", JsonException::ERROR_INVALID, "Resume time can only be used with forced pause priority");
+			}
+
+			if (*resumeTime <= GET_TIME()) {
+				JsonUtil::throwError("resume_time", JsonException::ERROR_INVALID, "Resume time must be in the future");
+			}
+		}
+
+		QueueManager::getInstance()->setBundlePriority(b, priority, false, resumeTime ? *resumeTime : 0);
+
+		// Ensure that the resume time is saved also when the priority wasn't changed
+		b->setDirty();
 		return http::status::no_content;
+	}
+
+	void QueueApi::onBundlePropertyChanged(const BundlePtr& aBundle, int aProperty) {
+		bundleView.onItemUpdated(aBundle, { aProperty });
+		maybeSend("queue_bundle_updated", [&] {
+			return Serializer::serializePartialItem(aBundle, QueueBundleUtils::propertyHandler, { aProperty });
+		});
+	}
+
+	api_return QueueApi::handleBundleSequential(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+		auto enabled = JsonUtil::getField<bool>("enabled", aRequest.getRequestBody());
+		if (b->getSeqOrder() != enabled) {
+			QueueManager::getInstance()->onUseSeqOrder(b);
+			onBundlePropertyChanged(b, QueueBundleUtils::PROP_SEQUENTIAL);
+		}
+
+		return http::status::no_content;
+	}
+
+	api_return QueueApi::handleBundleSlowDisconnect(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+		auto enabled = JsonUtil::getField<bool>("enabled", aRequest.getRequestBody());
+		if (b->isSet(Bundle::FLAG_AUTODROP) != enabled) {
+			QueueManager::getInstance()->toggleSlowDisconnectBundle(b->getToken());
+			onBundlePropertyChanged(b, QueueBundleUtils::PROP_SLOW_DISCONNECT);
+		}
+
+		return http::status::no_content;
+	}
+
+	api_return QueueApi::handleRecheckBundle(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+		if (b->getStatus() == Bundle::STATUS_RECHECK) {
+			aRequest.setResponseErrorStr("The bundle is being rechecked already");
+			return http::status::conflict;
+		}
+
+		session->getServer()->addLongTask([token = b->getToken()] {
+			QueueManager::getInstance()->recheckBundle(token);
+		});
+
+		return http::status::no_content;
+	}
+
+	template<class SourceT>
+	static json serializeBadSource(const SourceT& aSource) noexcept {
+		return {
+			{ "id", aSource.getUser().user->getCID().toBase32() },
+			{ "user", Serializer::serializeHintedUser(aSource.getUser()) },
+			{ "error", QueueItem::Source::formatError(aSource) },
+		};
+	}
+
+	api_return QueueApi::handleGetBadBundleSources(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+		aRequest.setResponseBody(Serializer::serializeList(
+			QueueManager::getInstance()->getBadBundleSources(b), 
+			serializeBadSource<Bundle::BundleSource>
+		));
+
+		return http::status::ok;
+	}
+
+	template<class SourceListT>
+	static HintedUser findSourceUser(const SourceListT& aSources, const CID& aCID) {
+		auto s = ranges::find_if(aSources, [&aCID](const auto& aSource) {
+			return aSource.getUser().user->getCID() == aCID;
+		});
+
+		if (s == aSources.end()) {
+			throw RequestException(http::status::not_found, "Source " + aCID.toBase32() + " was not found");
+		}
+
+		return s->getUser();
+	}
+
+	api_return QueueApi::handleReaddBundleSource(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+		auto user = findSourceUser(QueueManager::getInstance()->getBadBundleSources(b), aRequest.getCIDParam());
+
+		// Fires hooks
+		addAsyncTask([b, user, complete = aRequest.defer()] {
+			QueueManager::getInstance()->readdBundleSourceHooked(b, user);
+			complete(http::status::no_content, nullptr, nullptr);
+		});
+
+		return CODE_DEFERRED;
+	}
+
+	api_return QueueApi::handleRemoveOfflineBundleSources(ApiRequest& aRequest) {
+		auto b = getBundle(aRequest);
+
+		int removed = 0;
+		for (const auto& s : QueueManager::getInstance()->getBundleSources(b)) {
+			if (!s.getUser().user->isOnline()) {
+				QueueManager::getInstance()->removeBundleSource(b, s.getUser().user, QueueItem::Source::FLAG_REMOVED);
+				removed++;
+			}
+		}
+
+		aRequest.setResponseBody({
+			{ "count", removed },
+		});
+
+		return http::status::ok;
 	}
 
 	// FILES (COMMON)
@@ -674,6 +809,76 @@ namespace webserver {
 		return http::status::no_content;
 	}
 
+	api_return QueueApi::handleRecheckFile(ApiRequest& aRequest) {
+		auto qi = getFile(aRequest, true);
+		if (qi->getBundle()->getStatus() == Bundle::STATUS_RECHECK) {
+			aRequest.setResponseErrorStr("The bundle is being rechecked already");
+			return http::status::conflict;
+		}
+
+		session->getServer()->addLongTask([id = qi->getToken()] {
+			// The file may have been removed while waiting
+			auto file = QueueManager::getInstance()->findFile(id);
+			if (!file || !file->getBundle()) {
+				return;
+			}
+
+			if (file->getBundle()->isFileBundle()) {
+				// Keeps the resume time of the bundle
+				QueueManager::getInstance()->recheckBundle(file->getBundle()->getToken());
+			} else {
+				QueueManager::getInstance()->recheckFiles({ file });
+			}
+		});
+
+		return http::status::no_content;
+	}
+
+	api_return QueueApi::handleGetBadFileSources(ApiRequest& aRequest) {
+		auto qi = getFile(aRequest, false);
+		aRequest.setResponseBody(Serializer::serializeList(
+			QueueManager::getInstance()->getBadSources(qi), 
+			serializeBadSource<QueueItem::Source>
+		));
+
+		return http::status::ok;
+	}
+
+	api_return QueueApi::handleReaddFileSource(ApiRequest& aRequest) {
+		auto qi = getFile(aRequest, false);
+		auto user = findSourceUser(QueueManager::getInstance()->getBadSources(qi), aRequest.getCIDParam());
+
+		// Fires hooks
+		addAsyncTask([target = qi->getTarget(), user, complete = aRequest.defer()] {
+			if (!QueueManager::getInstance()->readdQISourceHooked(target, user)) {
+				complete(http::status::bad_request, nullptr, ApiRequest::toResponseErrorStr("The source could not be added"));
+				return;
+			}
+
+			complete(http::status::no_content, nullptr, nullptr);
+		});
+
+		return CODE_DEFERRED;
+	}
+
+	api_return QueueApi::handleRemoveOfflineFileSources(ApiRequest& aRequest) {
+		auto qi = getFile(aRequest, false);
+
+		int removed = 0;
+		for (const auto& s : QueueManager::getInstance()->getSources(qi)) {
+			if (!s.getUser().user->isOnline()) {
+				QueueManager::getInstance()->removeFileSource(qi, s.getUser().user, QueueItem::Source::FLAG_REMOVED);
+				removed++;
+			}
+		}
+
+		aRequest.setResponseBody({
+			{ "count", removed },
+		});
+
+		return http::status::ok;
+	}
+
 
 	// FILE LISTENERS
 	void QueueApi::on(QueueManagerListener::ItemAdded, const QueueItemPtr& aQI) noexcept {
@@ -773,7 +978,9 @@ namespace webserver {
 	}
 
 	void QueueApi::on(QueueManagerListener::BundlePriority, const BundlePtr& aBundle) noexcept {
-		onBundleUpdated(aBundle, { QueueBundleUtils::PROP_PRIORITY, QueueBundleUtils::PROP_STATUS }, "queue_bundle_priority");
+		onBundleUpdated(aBundle, { 
+			QueueBundleUtils::PROP_PRIORITY, QueueBundleUtils::PROP_STATUS, QueueBundleUtils::PROP_RESUME_TIME 
+		}, "queue_bundle_priority");
 	}
 
 	void QueueApi::on(QueueManagerListener::BundleStatusChanged, const BundlePtr& aBundle) noexcept {

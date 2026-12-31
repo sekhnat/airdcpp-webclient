@@ -261,6 +261,8 @@ namespace webserver {
 			task_threads->create_thread(boost::bind(&boost::asio::io_context::run, &tasks));
 		}
 
+		longTasks = make_unique<DispatcherQueue>(true);
+
 		// Add timers
 		{
 			const auto logger = getDefaultErrorLogger();
@@ -340,6 +342,9 @@ namespace webserver {
 		task_threads.reset();
 		ios_threads.reset();
 
+		// Waits for the running task to finish
+		longTasks.reset();
+
 		fireReversed(WebServerManagerListener::Stopped());
 	}
 
@@ -349,6 +354,12 @@ namespace webserver {
 
 	void WebServerManager::addAsyncTask(Callback&& aCallback) noexcept {
 		boost::asio::post(tasks, std::move(aCallback));
+	}
+
+	void WebServerManager::addLongTask(Callback&& aCallback) noexcept {
+		if (longTasks) {
+			longTasks->addTask(std::move(aCallback));
+		}
 	}
 
 	void WebServerManager::log(const string& aMsg, LogMessage::Severity aSeverity) const noexcept {

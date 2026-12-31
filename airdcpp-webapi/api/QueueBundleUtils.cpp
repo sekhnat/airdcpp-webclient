@@ -42,6 +42,9 @@ namespace webserver {
 		{ PROP_SPEED, "speed", TYPE_SPEED, SERIALIZE_NUMERIC, SORT_NUMERIC },
 		{ PROP_SECONDS_LEFT, "seconds_left", TYPE_TIME, SERIALIZE_NUMERIC, SORT_NUMERIC },
 		{ PROP_SOURCES, "sources", TYPE_TEXT, SERIALIZE_CUSTOM, SORT_CUSTOM },
+		{ PROP_RESUME_TIME, "resume_time", TYPE_TIME, SERIALIZE_NUMERIC, SORT_NUMERIC },
+		{ PROP_SEQUENTIAL, "sequential", TYPE_NUMERIC_OTHER, SERIALIZE_BOOL, SORT_NUMERIC },
+		{ PROP_SLOW_DISCONNECT, "slow_disconnect", TYPE_NUMERIC_OTHER, SERIALIZE_BOOL, SORT_NUMERIC },
 	};
 
 	const PropertyItemHandler<BundlePtr> QueueBundleUtils::propertyHandler = {
@@ -83,6 +86,9 @@ namespace webserver {
 		case PROP_BYTES_DOWNLOADED: return (double)b->getDownloadedBytes();
 		case PROP_SPEED: return (double)b->getSpeed();
 		case PROP_SECONDS_LEFT: return (double)b->getSecondsLeft();
+		case PROP_RESUME_TIME: return (double)b->getResumeTime();
+		case PROP_SEQUENTIAL: return (double)b->getSeqOrder();
+		case PROP_SLOW_DISCONNECT: return (double)b->isSet(Bundle::FLAG_AUTODROP);
 		default: dcassert(0); return 0;
 		}
 	}
