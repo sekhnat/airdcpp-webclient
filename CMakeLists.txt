@@ -53,7 +53,7 @@ unset(INSTALL_RUNTIME_PATH CACHE)
 
 option (INSTALL_RUNTIME_PATH "Install rpath" ON)
 option (STRIP "Strip debugging symbols to a separate file" OFF)
-option (INSTALL_WEB_UI "Download and install the Web UI package" ON)
+option (INSTALL_WEB_UI "Build and install the Web UI from the airdcpp-webui submodule" ON)
 option (BUILD_CORE_MODULES "Build optional core modules (auto search, RSS, ADL search...)" ON) # Overrides the default value of airdcpp-core
 option (WITH_ASAN "Enable address sanitizer" OFF) # With clang: http://clang.llvm.org/docs/AddressSanitizer.html
 
@@ -184,7 +184,7 @@ if (INSTALL_WEB_UI)
   endif()
 
   message(STATUS "Installing Web UI")
-  execute_process (COMMAND sh scripts/install_webui.sh ${SOVERSION} scripts/parse_webui_version.sh
+  execute_process (COMMAND sh scripts/install_webui.sh
                    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
                    RESULT_VARIABLE SCRIPT_RESULT)
 
@@ -204,5 +204,5 @@ ADD_CUSTOM_TARGET(uninstall
   "${CMAKE_COMMAND}" -P "${PROJECT_BINARY_DIR}/cmake_uninstall.cmake")
 
 if(INSTALL_WEB_UI)
-  install (DIRECTORY node_modules/airdcpp-webui/dist/ DESTINATION ${RESOURCE_DIRECTORY}web-resources)
+  install (DIRECTORY airdcpp-webui/dist/ DESTINATION ${RESOURCE_DIRECTORY}web-resources)
 endif (INSTALL_WEB_UI)

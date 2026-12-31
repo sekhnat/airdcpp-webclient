@@ -106,13 +106,14 @@ FetchGit()
   if [ ! -d $AIR_ARCH_ROOT ]; then
     mkdir -p $AIR_ARCH_ROOT;
     cd ${AIR_ARCH_ROOT}
-    git clone https://github.com/airdcpp-web/airdcpp-webclient.git ${AIR_ARCH_ROOT}
+    git clone https://github.com/sekhnat/airdcpp-webclient.git ${AIR_ARCH_ROOT}
   else
     cd ${AIR_ARCH_ROOT}
   fi
 
   git checkout ${BRANCH}
   git pull
+  git submodule update --init
   git fetch --prune --tags
 }
 
@@ -174,7 +175,7 @@ SetArch()
   fi
 
   PKG_OUTPUT_DIR=${PKG_DIR}/${PKG_SUBDIR}
-  ARCH_PKG_UI_VERSION=$(sh ./scripts/parse_webui_version.sh ${ARCH_VERSION})
+  ARCH_PKG_UI_VERSION=$(grep -m1 '"version": "' ${AIR_ARCH_ROOT}/airdcpp-webui/package.json | cut -d '"' -f4)
   ARCH_PKG_BASE="airdcpp_${ARCH_VERSION}_webui-${ARCH_PKG_UI_VERSION}_${ARCHSTR}_portable${ARCH_PKG_BASE_EXTRA}"
   ARCH_PKG_PATH="$PKG_OUTPUT_DIR/$ARCH_PKG_BASE.tar.gz"
 
@@ -217,7 +218,7 @@ CreatePackage()
 
   echo "Packaging app..."
 
-  cp -r ${AIR_ARCH_ROOT}/node_modules/airdcpp-webui/dist/* ${TMP_PKG_DIR}/web-resources
+  cp -r ${AIR_ARCH_ROOT}/airdcpp-webui/dist/* ${TMP_PKG_DIR}/web-resources
   cp ${AIR_ARCH_ROOT}/buildroot/resources/dcppboot.xml ${TMP_PKG_DIR}
   cp ${AIR_ARCH_ROOT}/airdcppd/airdcppd ${TMP_PKG_DIR}
   #cp -r ${AIR_ARCH_ROOT}/airdcppd/.debug ${TMP_PKG_DIR}
