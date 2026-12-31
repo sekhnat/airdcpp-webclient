@@ -49,6 +49,10 @@ if (NOT WIN32)
   
   list (REMOVE_ITEM airdcpp_srcs ${PROJECT_SOURCE_DIR}/airdcpp/core/update/UpdateDownloader.cpp)
   list(FILTER airdcpp_srcs EXCLUDE REGEX "${PROJECT_SOURCE_DIR}/airdcpp/core/update/updater/.*" )
+
+  # Highlight matching is implemented only for Windows
+  list (REMOVE_ITEM airdcpp_srcs ${PROJECT_SOURCE_DIR}/airdcpp/modules/ColorSettings.cpp)
+  list (REMOVE_ITEM airdcpp_srcs ${PROJECT_SOURCE_DIR}/airdcpp/modules/HighlightManager.cpp)
 endif ()
 
 # Dependencies
@@ -187,6 +191,10 @@ target_sources(${PROJECT_NAME}
     PRIVATE
         ${airdcpp_srcs}
 )
+
+if (BUILD_CORE_MODULES)
+  target_compile_definitions(${PROJECT_NAME} PUBLIC "HAVE_CORE_MODULES")
+endif ()
 
 target_include_directories(${PROJECT_NAME}
     PRIVATE
