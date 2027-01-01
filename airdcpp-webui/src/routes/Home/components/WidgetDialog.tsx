@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Message from '@/components/semantic/Message';
 import RouteModal from '@/components/semantic/RouteModal';
 
 import IconConstants from '@/constants/IconConstants';
 
-import Form, { FormSaveHandler } from '@/components/form/Form';
+import Form, { FormFieldSettingHandler, FormSaveHandler } from '@/components/form/Form';
+import Loader from '@/components/semantic/Loader';
+import { useSocket } from '@/context/SocketContext';
 
 import ModalRouteDecorator, {
   ModalRouteDecoratorChildProps,
@@ -25,6 +27,7 @@ import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
 import { translateForm } from '@/utils/FormUtils';
+import tcomb from '@/utils/tcomb-form';
 import { useParams } from 'react-router';
 import { Widgets } from '../widgets';
 import { UseLayoutStore } from '../stores/homeLayoutSlice';
@@ -93,6 +96,38 @@ const WidgetDialog: React.FC<Props> = ({ rootWidgetT, layoutStore }) => {
     return null;
   }, []);
 
+  const socket = useSocket();
+  const optionsGetter = formData?.widgetInfo.selectOptionsGetter;
+  const [selectOptions, setSelectOptions] = useState<Record<
+    string,
+    UI.WidgetSelectOptions
+  > | null>(optionsGetter ? null : {});
+
+  useEffect(() => {
+    // Only the empty option can be selected if the data isn't available
+    optionsGetter?.(socket)
+      .then(setSelectOptions)
+      .catch(() => setSelectOptions({}));
+  }, []);
+
+  const onFieldSetting: FormFieldSettingHandler<FormValue> = (id, fieldOptions) => {
+    const fieldSelectOptions = selectOptions?.[id];
+    if (!fieldSelectOptions) {
+      return;
+    }
+
+    const { options, emptyCaption } = fieldSelectOptions;
+    const widgetT = getWidgetT(formData!.widgetInfo, rootWidgetT.plainT);
+    Object.assign(fieldOptions, {
+      factory: tcomb.form.Select,
+      nullOption: {
+        value: '',
+        text: widgetT.translate(emptyCaption),
+      },
+      options: options.map(({ id, name }) => ({ value: id, text: name })),
+    });
+  };
+
   const onSave = useCallback<FormSaveHandler<FormValue>>((changedFields, value) => {
     const { name, ...other } = value;
     const settings: UI.WidgetSettings = {
@@ -126,12 +161,17 @@ const WidgetDialog: React.FC<Props> = ({ rootWidgetT, layoutStore }) => {
       onApprove={() => formRef.current!.save()}
       icon={icon}
     >
-      <Form<FormValue>
-        ref={formRef}
-        sourceValue={value}
-        fieldDefinitions={definitions}
-        onSave={onSave}
-      />
+      {!selectOptions ? (
+        <Loader inline={true} />
+      ) : (
+        <Form<FormValue>
+          ref={formRef}
+          sourceValue={value}
+          fieldDefinitions={definitions}
+          onFieldSetting={onFieldSetting}
+          onSave={onSave}
+        />
+      )}
 
       <Message
         description={t(

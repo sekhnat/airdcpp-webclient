@@ -9,19 +9,16 @@
     },
     "rss": {
       "widgetName": "RSS feed",
-      "invalidUrl": "Invalid URL",
       "lastUpdated": "Last updated: {{time}}",
-      "actions": {
-        "openLink": "Open link",
-        "search": "Search"
-      },
-      "loadingFeed": "Loading feed",
       "form": {
-        "feedUrlName": "Feed URL",
-        "feedUrlHelp": "RSS and Atom feeds are supported",
-        "feedCacheMinutesName": "Minimum refetch interval (minutes)"
+        "feedIdName": "Feed",
+        "feedIdHelp": "Feeds can be added on the RSS feeds page"
       },
-      "invalidFeed": "Invalid/unsupported feed: {{error}}"
+      "allFeeds": "All feeds",
+      "theFeedHasBeenRemoved": "The feed has been removed",
+      "addFeedHelp": "Add the feed {{url}} to see its entries here",
+      "noFeedsHaveBeenAdded": "No feeds have been added",
+      "addFeed": "Add feed"
     },
     "transfers": {
       "widgetName": "Transfers",

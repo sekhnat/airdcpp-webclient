@@ -46,7 +46,7 @@ describe('widget store', () => {
       name: 'News',
       widget: {
         feed_url: 'https://airdcpp-web.github.io/feed.xml',
-        feed_cache_minutes: 60,
+        feed_id: null,
       },
     });
   });
@@ -55,8 +55,7 @@ describe('widget store', () => {
   const settings = {
     name: 'RSS feed',
     widget: {
-      feed_url: 'http://test.com',
-      feed_cache_minutes: 60,
+      feed_id: '50',
     },
   };
 

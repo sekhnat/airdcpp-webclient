@@ -1,3 +1,4 @@
+import { APISocket } from '@/services/SocketService';
 import { FormFieldDefinition } from './form';
 import { ModuleActions } from './actions';
 import { ModuleTranslator } from './modules';
@@ -15,6 +16,13 @@ export interface WidgetProps<SettingsT = object> {
   widgetT: ModuleTranslator;
   rootWidgetT: ModuleTranslator;
   //toWidgetI18nKey: (key?: string) => string;
+}
+
+export interface WidgetSelectOptions {
+  options: API.SettingEnumOption[];
+
+  // Caption for the empty value
+  emptyCaption: string;
 }
 
 export interface Widget {
@@ -35,4 +43,9 @@ export interface Widget {
     ids?: string[];
   };
   formSettings?: FormFieldDefinition[];
+
+  // Options for the form fields that depend on data from the API (the keys are field keys)
+  selectOptionsGetter?: (
+    socket: APISocket,
+  ) => Promise<Record<string, WidgetSelectOptions>>;
 }

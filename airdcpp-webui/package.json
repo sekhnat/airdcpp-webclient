@@ -96,7 +96,6 @@
     "@eslint-react/eslint-plugin": "^5.19.0",
     "eslint": "^10.10.0",
     "express": "^5.1.0",
-    "fast-xml-parser": "^5.2.3",
     "fixed-data-table-2": "^2.0.0",
     "fomantic-ui-css": "^2.9.0",
     "fork-ts-checker-webpack-plugin": "^9.0.2",

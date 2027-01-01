@@ -4,6 +4,8 @@ import SystemConstants from '@/constants/SystemConstants';
 import { SystemStatsResponse } from './api/system';
 import { ExtensionsListResponse } from './api/extensions';
 import ExtensionConstants from '@/constants/ExtensionConstants';
+import RssConstants from '@/constants/RssConstants';
+import * as API from '@/types/api';
 import { MockServer } from './mock-server';
 
 export const installTransferWidgetMocks = (server: MockServer) => {
@@ -31,4 +33,13 @@ export const installExtensionWidgetMocks = (server: MockServer) => {
     ExtensionConstants.EXTENSIONS_URL,
     ExtensionsListResponse,
   );
+};
+
+export const installRssWidgetMocks = (server: MockServer, feeds: API.RssFeed[] = []) => {
+  server.addRequestHandler('GET', RssConstants.FEEDS_URL, feeds);
+
+  const { MODULE_URL, FEED_ADDED, FEED_UPDATED, FEED_REMOVED } = RssConstants;
+  for (const event of [FEED_ADDED, FEED_UPDATED, FEED_REMOVED]) {
+    server.addSubscriptionHandler(MODULE_URL, event);
+  }
 };

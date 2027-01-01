@@ -1,3 +1,6 @@
+import { APISocket } from '@/services/SocketService';
+import RssConstants from '@/constants/RssConstants';
+
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
@@ -6,24 +9,31 @@ import RSS from './components/RSS';
 export const RSSWidgetInfo = {
   typeId: 'rss',
   component: RSS,
+  access: API.AccessEnum.RSS_VIEW,
   name: 'RSS feed',
   nameKey: 'rssFeed',
   icon: 'orange rss',
   formSettings: [
     {
-      key: 'feed_url',
-      title: 'Feed URL',
-      type: API.SettingTypeEnum.URL,
-      help: 'RSS and Atom feeds are supported',
-      default_value: '',
-    },
-    {
-      key: 'feed_cache_minutes',
-      title: 'Minimum refetch interval (minutes)',
-      type: API.SettingTypeEnum.NUMBER,
-      default_value: 60,
+      key: 'feed_id',
+      title: 'Feed',
+      type: API.SettingTypeEnum.STRING,
+      optional: true,
+      help: 'Feeds can be added on the RSS feeds page',
+      default_value: null,
     },
   ],
+  selectOptionsGetter: async (socket: APISocket) => {
+    const feeds = await socket.get<API.RssFeed[]>(RssConstants.FEEDS_URL);
+    return {
+      feed_id: {
+        emptyCaption: 'All feeds',
+        options: feeds
+          .map(({ id, name }) => ({ id: String(id), name }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      },
+    };
+  },
   size: {
     w: 3,
     h: 5,
@@ -33,6 +43,9 @@ export const RSSWidgetInfo = {
 } as UI.Widget;
 
 export interface Settings {
-  feed_url: string;
-  feed_cache_minutes: number;
+  // All feeds are shown if this isn't set
+  feed_id?: string | null;
+
+  // Address of the feed in widgets that were created before the feeds were handled by the application
+  feed_url?: string;
 }

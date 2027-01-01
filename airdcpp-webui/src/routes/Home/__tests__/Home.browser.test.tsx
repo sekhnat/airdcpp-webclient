@@ -12,11 +12,11 @@ import {
 } from '@/tests/helpers/test-helpers';
 
 import createFetchMock from 'vitest-fetch-mock';
-import { ReleaseFeedRSSContent } from '@/tests/mocks/http/rss-feed-content';
 import { ExtensionReleasesContent } from '@/tests/mocks/http/extension-releases-content';
 import {
   installApplicationWidgetMocks,
   installExtensionWidgetMocks,
+  installRssWidgetMocks,
   installTransferWidgetMocks,
 } from '@/tests/mocks/mock-widget';
 import { waitFor } from '@testing-library/dom';
@@ -40,6 +40,7 @@ describe('Home layout', () => {
     installTransferWidgetMocks(server);
     installApplicationWidgetMocks(server);
     installExtensionWidgetMocks(server);
+    installRssWidgetMocks(server);
 
     return { commonData, server };
   };
@@ -71,9 +72,7 @@ describe('Home layout', () => {
     fetchMocker.enableMocks();
 
     fetchMocker.mockIf(/.*$/, (req) => {
-      if (req.url.includes('feed.xml')) {
-        return ReleaseFeedRSSContent;
-      } else if (req.url.includes('airdcpp-extensions-public')) {
+      if (req.url.includes('airdcpp-extensions-public')) {
         return ExtensionReleasesContent;
       } else {
         return {
