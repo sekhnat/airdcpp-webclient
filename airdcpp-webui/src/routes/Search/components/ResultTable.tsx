@@ -79,8 +79,10 @@ const resultUserGetter = (rowData: API.GroupedSearchResult) => {
   return rowData.users.user;
 };
 
-interface NameCellProps
-  extends RowWrapperCellChildProps<string, API.GroupedSearchResult> {
+interface NameCellProps extends RowWrapperCellChildProps<
+  string,
+  API.GroupedSearchResult
+> {
   instance: API.SearchInstance;
 }
 
@@ -107,6 +109,11 @@ export interface ResultTableProps {
   searchT: UI.ModuleTranslator;
   instance: API.SearchInstance;
 }
+
+const HIGHLIGHT_SOURCE: UI.RowHighlightSource<API.GroupedSearchResult> = {
+  context: API.HighlightRuleContextEnum.SEARCH,
+  textGetter: ({ name }) => [name],
+};
 
 class ResultTable extends React.Component<ResultTableProps> {
   static readonly displayName = 'ResultTable';
@@ -181,6 +188,7 @@ class ResultTable extends React.Component<ResultTableProps> {
         <VirtualTable
           emptyRowsNodeGetter={this.emptyRowsNodeGetter}
           rowClassNameGetter={this.rowClassNameGetter}
+          rowHighlightSource={HIGHLIGHT_SOURCE}
           store={SearchViewStore}
           textFilterProps={{
             autoFocus: false,

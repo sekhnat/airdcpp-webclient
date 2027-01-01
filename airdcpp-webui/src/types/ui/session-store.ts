@@ -1,6 +1,7 @@
 import * as API from '@/types/api';
 
 import { MessageCounts, SessionItemBase } from './sessions';
+import { HighlightRuleMap } from './highlight-rules';
 import { UrgencyCountMap } from './urgencies';
 import { MessageListItem } from './messages';
 import { APISocket } from '@/services/SocketService';
@@ -110,6 +111,14 @@ export interface EventSlice extends UnreadInfoStore {
   setReadHandler: (handler: BasicReadHandler) => void;
 }
 
+export interface HighlightRuleSlice {
+  rules: API.HighlightRule[];
+  // Enabled rules for each context
+  compiledRules: HighlightRuleMap;
+
+  setRules: (rules: API.HighlightRule[]) => void;
+}
+
 export interface SessionStore {
   hubs: HubStore;
   privateChats: PrivateChatStore;
@@ -118,6 +127,7 @@ export interface SessionStore {
 
   activity: ActivitySlice;
   events: EventSlice;
+  highlightRules: HighlightRuleSlice;
 
   isInitialized: boolean;
   initialDataFetched: boolean;

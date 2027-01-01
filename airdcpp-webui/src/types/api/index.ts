@@ -10,6 +10,7 @@ export * from './filelist-rules';
 export * from './filelists';
 export * from './filesystem';
 export * from './hash';
+export * from './highlight-rules';
 export * from './history';
 export * from './hubs';
 export * from './menu';

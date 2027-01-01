@@ -4,6 +4,15 @@ import { CellProps } from 'fixed-data-table-2';
 import * as UI from '@/types/ui';
 import classNames from 'classnames';
 
+import { useSessionStoreProperty } from '@/context/SessionStoreContext';
+import {
+  findRowHighlightRule,
+  getHighlightRuleClassName,
+  getHighlightRuleStyle,
+} from '@/utils/HighlightRuleUtils';
+
+import '@/components/text/highlight-rules.css';
+
 export interface RowWrapperCellChildProps<
   CellDataT,
   RowDataT extends UI.ActionMenuItemDataValueType,
@@ -19,11 +28,45 @@ export interface RowWrapperCellProps extends CellProps {
 
   renderCondition?: (columnData: any, rowData: any) => boolean;
   rowClassNameGetter?: (rowData: any) => string;
+  rowHighlightSource?: UI.RowHighlightSource;
   columnKey?: string; // REQUIRED, CLONED
 
   children: React.ReactElement<any>;
   t: UI.TranslateF;
 }
+
+interface HighlightedCellProps {
+  className: string;
+  rowData: any;
+  source: UI.RowHighlightSource;
+  children: React.ReactNode;
+}
+
+// Reads the rules directly from the store as the table cells aren't
+// updated before there is new data for them
+const HighlightedCell: React.FC<HighlightedCellProps> = ({
+  className,
+  rowData,
+  source,
+  children,
+}) => {
+  const rules = useSessionStoreProperty(
+    ({ highlightRules }) => highlightRules.compiledRules[source.context],
+  );
+  const rule = React.useMemo(
+    () => findRowHighlightRule(rowData, source, rules),
+    [rowData, source, rules],
+  );
+
+  return (
+    <div
+      className={classNames(className, rule && getHighlightRuleClassName(rule))}
+      style={rule && getHighlightRuleStyle(rule)}
+    >
+      {children}
+    </div>
+  );
+};
 
 interface State {
   rowData: any;
@@ -76,8 +119,14 @@ class RowWrapperCell extends React.Component<RowWrapperCellProps> {
   };
 
   render() {
-    const { columnKey, children, renderCondition, rowClassNameGetter, ...other } =
-      this.props;
+    const {
+      columnKey,
+      children,
+      renderCondition,
+      rowClassNameGetter,
+      rowHighlightSource,
+      ...other
+    } = this.props;
     const { rowData } = this.state;
 
     if (!rowData) {
@@ -94,19 +143,29 @@ class RowWrapperCell extends React.Component<RowWrapperCellProps> {
       rowClassNameGetter ? rowClassNameGetter(rowData) : undefined,
     );
 
-    return (
-      <div className={className}>
-        {React.cloneElement(children, {
-          cellData: rowData[columnKey!],
+    const cell = React.cloneElement(children, {
+      cellData: rowData[columnKey!],
 
-          // Don't pass the actual row data to allow cells to skip
-          // re-rendering using shallow equality checks when the row data is
-          // updated without leaving them with an outdated item data
-          rowDataGetter: this.rowDataGetter,
-          ...other,
-        })}
-      </div>
-    );
+      // Don't pass the actual row data to allow cells to skip
+      // re-rendering using shallow equality checks when the row data is
+      // updated without leaving them with an outdated item data
+      rowDataGetter: this.rowDataGetter,
+      ...other,
+    });
+
+    if (rowHighlightSource) {
+      return (
+        <HighlightedCell
+          className={className}
+          rowData={rowData}
+          source={rowHighlightSource}
+        >
+          {cell}
+        </HighlightedCell>
+      );
+    }
+
+    return <div className={className}>{cell}</div>;
   }
 }
 

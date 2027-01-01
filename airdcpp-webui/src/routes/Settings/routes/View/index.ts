@@ -6,6 +6,7 @@ import NotificationPage from './components/NotificationPage';
 import HistoryPage from './components/HistoryPage';
 import EventPage from './components/EventPage';
 import AppearancePage from './components/AppearancePage';
+import HighlightsPage from './components/HighlightsPage';
 import MiscellaneousPage from './components/MiscellaneousPage';
 
 const View: RootSectionType = {
@@ -34,6 +35,11 @@ const View: RootSectionType = {
       title: 'Appearance',
       url: 'appearance',
       component: AppearancePage,
+    },
+    {
+      title: 'Highlights',
+      url: 'highlights',
+      component: HighlightsPage,
     },
   ],
   advancedMenuItems: [

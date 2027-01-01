@@ -46,7 +46,11 @@ import {
   HubADC1MessageListResponse,
   HubDisconnectedMessageListResponse,
 } from '@/tests/mocks/api/hub-messages';
-import { Hub1Bot, Hub1UserListResponse } from '@/tests/mocks/api/user';
+import {
+  HighlightRuleChatResponse,
+  HighlightRuleUserResponse,
+} from '@/tests/mocks/api/highlight-rules';
+import { Hub1Bot, Hub1User1Response, Hub1UserListResponse } from '@/tests/mocks/api/user';
 import {
   navigateToUrl,
   waitExpectRequestToMatchSnapshot,
@@ -228,6 +232,39 @@ describe('Hubs', () => {
     await toggleCheckboxValue('User list', renderResult);
 
     await waitFor(() => expect(getByText(Hub1Bot.nick)).toBeTruthy());
+
+    await navigateToUrl('/', router);
+  });
+
+  test('should apply highlight rules', async () => {
+    const renderResult = await renderLayout();
+    const { findByText, mockStoreListeners, queryByText, router } = renderResult;
+
+    await waitMessageSessionsLoaded(queryByText);
+    await findByText(Hub1MessageMe.text);
+
+    // Rules can be changed when the messages and users are visible already
+    mockStoreListeners.highlightRules.fire([
+      { ...HighlightRuleChatResponse, pattern: 'esti' },
+      HighlightRuleUserResponse,
+    ]);
+    expect(await findByText('esti')).toHaveClass('highlight-rule');
+
+    await toggleCheckboxValue('User list', renderResult);
+    const getCell = async (nick: string) => {
+      const row = (await findByText(nick, { selector: '.virtual-table *' })).closest(
+        '[role="row"]',
+      )!;
+      return row.querySelector<HTMLElement>('.cell-wrapper.nick')!;
+    };
+
+    const cell = await getCell(Hub1User1Response.nick);
+    expect(cell).toHaveClass('highlight-rule');
+    expect(cell).toHaveStyle({ color: 'rgb(0, 0, 255)' });
+    expect(await getCell(Hub1Bot.nick)).not.toHaveClass('highlight-rule');
+
+    mockStoreListeners.highlightRules.fire([]);
+    await waitFor(() => expect(cell).not.toHaveClass('highlight-rule'));
 
     await navigateToUrl('/', router);
   });

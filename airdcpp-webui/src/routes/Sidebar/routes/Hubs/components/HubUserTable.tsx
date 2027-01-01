@@ -34,6 +34,21 @@ const NickCell: React.FC<NickCellProps> = ({ cellData, rowDataGetter, hub }) => 
   />
 );
 
+const HIGHLIGHT_SOURCE: UI.RowHighlightSource<API.HubUser> = {
+  context: API.HighlightRuleContextEnum.USER,
+  textGetter: ({ nick, description, ip4, ip6 }, { user_property }) => {
+    switch (user_property) {
+      case API.HighlightRuleUserPropertyEnum.DESCRIPTION:
+        return [description];
+      case API.HighlightRuleUserPropertyEnum.IP:
+        return [ip4?.ip, ip6?.ip];
+      case API.HighlightRuleUserPropertyEnum.NICK:
+      default:
+        return [nick];
+    }
+  },
+};
+
 interface HubUserTableProps {
   hub: API.Hub;
   sessionT: UI.ModuleTranslator;
@@ -82,6 +97,7 @@ const HubUserTable: React.FC<HubUserTableProps> = ({ hub, sessionT }) => {
       entityId={hub.id}
       sessionStore={hubStore}
       rowClassNameGetter={rowClassNameGetter}
+      rowHighlightSource={HIGHLIGHT_SOURCE}
       emptyRowsNodeGetter={emptyRowsNodeGetter}
       moduleId={UI.Modules.HUBS}
       textFilterProps={{

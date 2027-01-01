@@ -22,6 +22,8 @@ export interface TableContainerProps {
   // Append class names to row (takes row data as param)
   rowClassNameGetter: RowClassNameGetter | undefined;
 
+  rowHighlightSource?: UI.RowHighlightSource;
+
   // Store implementing ViewStoreMixin that contains the items
   store: any;
 
@@ -75,7 +77,7 @@ const TableContainer: React.FC<TableContainerProps> = (props) => {
 
     let { flexGrow, width } = column.props;
     const { cell, columnKey, renderCondition } = column.props;
-    const { store, rowClassNameGetter, moduleId, dataLoader } = props;
+    const { store, rowClassNameGetter, rowHighlightSource, moduleId, dataLoader } = props;
 
     const mobileView = usingMobileLayout();
     if (!mobileView) {
@@ -105,6 +107,7 @@ const TableContainer: React.FC<TableContainerProps> = (props) => {
           dataLoader={dataLoader}
           renderCondition={renderCondition}
           rowClassNameGetter={rowClassNameGetter}
+          rowHighlightSource={rowHighlightSource}
           t={t}
         >
           {cell ? (cell as React.ReactElement<any>) : <TextCell />}

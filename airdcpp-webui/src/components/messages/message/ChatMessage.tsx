@@ -57,6 +57,7 @@ class ChatMessage extends React.Component<ChatMessageProps> {
           <MessageText
             message={message}
             emojify={true}
+            applyRules={true}
             user={message.from}
             highlightMenuProps={highlightMenuProps}
           />

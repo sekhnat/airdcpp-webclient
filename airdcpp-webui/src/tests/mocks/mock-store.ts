@@ -13,6 +13,8 @@ import { ViewedFilesListResponse } from './api/viewed-files';
 import EventConstants from '@/constants/EventConstants';
 import { EventCountsResponse } from './api/events';
 
+import HighlightRuleConstants from '@/constants/HighlightRuleConstants';
+
 import SystemConstants from '@/constants/SystemConstants';
 import { SystemAwayStateResponse } from './api/system';
 
@@ -126,6 +128,10 @@ export const addMockSessionStoreSocketListeners = (server: MockServer) => {
   // Other
   const events = addEventSubscriptionHandlers();
   const activity = addActivitySubscriptionHandlers();
+  const highlightRules = server.addSubscriptionHandler(
+    HighlightRuleConstants.MODULE_URL,
+    HighlightRuleConstants.RULES_UPDATED,
+  );
 
   return {
     hub,
@@ -135,6 +141,7 @@ export const addMockSessionStoreSocketListeners = (server: MockServer) => {
 
     activity,
     events,
+    highlightRules,
 
     clearSessionMockListeners: () => {
       hub.clear();
@@ -144,6 +151,7 @@ export const addMockSessionStoreSocketListeners = (server: MockServer) => {
 
       activity.clear();
       events.clear();
+      highlightRules.remove();
     },
   };
 };
@@ -185,6 +193,12 @@ export const addMockSessionStoreInitDataHandlers = (server: MockServer) => {
     SystemAwayStateResponse,
   );
 
+  const highlightRules = server.addRequestHandler(
+    'GET',
+    HighlightRuleConstants.MODULE_URL,
+    [],
+  );
+
   return () => {
     hubs();
     privateChats();
@@ -193,6 +207,7 @@ export const addMockSessionStoreInitDataHandlers = (server: MockServer) => {
 
     events();
     activity();
+    highlightRules();
   };
 };
 

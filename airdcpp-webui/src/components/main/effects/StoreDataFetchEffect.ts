@@ -10,6 +10,7 @@ import { EventAPIActions } from '@/actions/store/EventActions';
 import { ActivityAPIActions } from '@/actions/store/ActivityActions';
 import { FilelistAPIActions } from '@/actions/store/FilelistActions';
 import { ViewFileAPIActions } from '@/actions/store/ViewFileActions';
+import { HighlightRuleAPIActions } from '@/actions/store/HighlightRuleActions';
 import { useSocket } from '@/context/SocketContext';
 import { APISocket } from '@/services/SocketService';
 import { useSession } from '@/context/AppStoreContext';
@@ -22,7 +23,10 @@ const fetchStoreData = async (
   session: UI.AuthenticatedSession,
 ) => {
   const sessionStore = sessionStoreApi.getState();
-  const promises = [ActivityAPIActions.fetchAway(sessionStore, socket)];
+  const promises = [
+    ActivityAPIActions.fetchAway(sessionStore, socket),
+    HighlightRuleAPIActions.fetchRules(sessionStore, socket),
+  ];
   if (hasAccess(session, API.AccessEnum.PRIVATE_CHAT_VIEW)) {
     promises.push(PrivateChatAPIActions.fetchSessions(sessionStore.privateChats, socket));
   }

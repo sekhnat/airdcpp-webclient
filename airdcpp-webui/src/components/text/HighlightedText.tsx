@@ -14,6 +14,10 @@ import {
 } from './highlights';
 import { formatMagnetCaption, parseMagnetLink } from '@/utils/MagnetUtils';
 import { Formatter, useFormatter } from '@/context/FormatterContext';
+import { useSessionStoreProperty } from '@/context/SessionStoreContext';
+import { findTextHighlights } from '@/utils/HighlightRuleUtils';
+
+import { formatHighlightRanges, HighlightRuleText } from './HighlightRuleText';
 
 interface HighlightProps {
   user: UI.DownloadSource | undefined;
@@ -83,11 +87,16 @@ interface HighlightedTextProps extends HighlightProps {
   text: string;
   highlights: API.MessageHighlight[];
   emojify?: boolean;
+
+  // Apply the highlight rules of the user
+  applyRules?: boolean;
 }
 
 const formatPlainText = (text: string, emojify: boolean | undefined) => {
   return emojify ? formatEmojis(text) : text;
 };
+
+const NO_RULES: UI.CompiledHighlightRule[] = [];
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -96,9 +105,11 @@ const formatHighlights = (
   { text: text16, highlights, emojify, ...other }: HighlightedTextProps,
   // t: UI.TranslateF,
   formatter: Formatter,
+  ranges: UI.HighlightRange[],
 ) => {
+  const formatText = (text: string) => formatPlainText(text, emojify);
   if (!highlights.length) {
-    return formatPlainText(text16, emojify);
+    return formatHighlightRanges(text16, 0, ranges, formatText);
   }
 
   // Highlight positions received from the API are for UTF-8, while JS uses UTF-16
@@ -106,21 +117,40 @@ const formatHighlights = (
   const text8 = encoder.encode(text16);
 
   let prevReplace = 0;
+  let pos16 = 0; // Position of the previous replacement in the original text
   const elements: React.ReactNode[] = [];
   const pushText = (newStart: number) => {
-    const textElement: React.ReactNode = formatPlainText(
-      decoder.decode(text8.subarray(prevReplace, newStart)),
-      emojify,
+    const text = decoder.decode(text8.subarray(prevReplace, newStart));
+    elements.push(...formatHighlightRanges(text, pos16, ranges, formatText));
+    pos16 += text.length;
+  };
+
+  // Links and other special parts are kept functional, use the rule for the whole item
+  const pushHighlight = (highlight: API.MessageHighlight) => {
+    const { start, end } = highlight.position;
+    const end16 = pos16 + decoder.decode(text8.subarray(start, end)).length;
+    const range = ranges.find(
+      (curRange) => curRange.start < end16 && curRange.end > pos16,
     );
 
-    elements.push(textElement);
+    const node = getHighlightNode(highlight, formatter, other);
+    elements.push(
+      !range ? (
+        node
+      ) : (
+        <HighlightRuleText key={`${start}-${end}`} rule={range.rule}>
+          {node}
+        </HighlightRuleText>
+      ),
+    );
+    pos16 = end16;
   };
 
   for (const highlight of highlights) {
     const { start, end } = highlight.position;
 
     pushText(start);
-    elements.push(getHighlightNode(highlight, formatter, other));
+    pushHighlight(highlight);
 
     prevReplace = end;
   }
@@ -136,6 +166,17 @@ export const HighlightedText: React.FC<HighlightedTextProps> = memo(
   function HighlightedText(props) {
     // const { t } = useTranslation();
     const formatter = useFormatter();
-    return <>{formatHighlights(props, formatter)}</>;
+    const { applyRules, text } = props;
+    const rules = useSessionStoreProperty(({ highlightRules }) =>
+      applyRules ? highlightRules.compiledRules.chat : NO_RULES,
+    );
+
+    const { ranges, lineRule } = findTextHighlights(text, rules);
+    const content = formatHighlights(props, formatter, ranges);
+    return lineRule ? (
+      <HighlightRuleText rule={lineRule}>{content}</HighlightRuleText>
+    ) : (
+      <>{content}</>
+    );
   },
 );

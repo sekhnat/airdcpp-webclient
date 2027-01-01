@@ -764,7 +764,8 @@
       "appearance": "Appearance",
       "hubCommands": "Hub commands",
       "autoSearch": "Auto search",
-      "filelistRules": "Filelist rules"
+      "filelistRules": "Filelist rules",
+      "highlights": "Highlights"
     },
     "advanced": "Advanced",
     "noUnsavedChanges": "No unsaved changes",
@@ -1152,6 +1153,67 @@
           "backgroundImageUrlName": "Custom background image URL",
           "noInstallPromptName": "Never show the application install prompt in Home view"
         }
+      },
+      "highlights": {
+        "actions": {
+          "addRule": "Add rule",
+          "edit": "Edit",
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "remove": "Remove",
+          "prompts": {
+            "removeContent": "Are you sure that you want to remove the rule {{item.rule.pattern}}?",
+            "removeApprove": "Remove rule",
+            "removeReject": "Don't remove"
+          }
+        },
+        "form": {
+          "patternName": "Pattern",
+          "regexName": "Regular expression",
+          "caseSensitiveName": "Case sensitive",
+          "wholeWordName": "Match whole words only",
+          "contextsName": "Use in",
+          "contextsOptionChat": "Chat messages",
+          "contextsOptionUser": "User lists",
+          "contextsOptionFilelist": "Filelists",
+          "contextsOptionSearch": "Search results",
+          "contextsHelp": "The name of the item is matched in filelists and search results",
+          "wholeLineName": "Color the whole chat message",
+          "userPropertyName": "Match in user lists",
+          "userPropertyOptionNick": "Nick",
+          "userPropertyOptionDescription": "Description",
+          "userPropertyOptionIp": "IP address",
+          "colorName": "Text color",
+          "backgroundColorName": "Background color",
+          "boldName": "Bold",
+          "italicName": "Italic",
+          "underlineName": "Underline",
+          "strikethroughName": "Strikethrough",
+          "enabledName": "Enabled"
+        },
+        "noRules": "No rules",
+        "addRule": "Add rule",
+        "editRule": "Edit rule",
+        "enabled": "Enabled",
+        "pattern": "Pattern",
+        "usedIn": "Used in",
+        "options": "Options",
+        "regularExpression": "Regular expression",
+        "caseSensitive": "Case sensitive",
+        "wholeWords": "Whole words",
+        "wholeMessage": "Whole message",
+        "chatMessages": "Chat messages",
+        "userLists": "User lists",
+        "filelists": "Filelists",
+        "searchResults": "Search results",
+        "nick": "Nick",
+        "description": "Description",
+        "ipAddress": "IP address",
+        "useDefault": "Use default",
+        "textForTestingTheRule": "Text for testing the rule",
+        "previewText": "This is a message with {{pattern}} in the text",
+        "highlightsHelp": "The rules are used for changing the color and style of matching text in chat messages and tables. If there are several matching rules, the first one is used. The rules are shared by all users of this client.",
+        "theRuleWasNotFound": "The rule was not found"
       }
     }
   },
@@ -1560,7 +1622,7 @@
       "addToFavorites": "Add to favorites",
       "copyAddress": "Copy address",
       "refresh": "Refresh",
-      "manageLists": "Manage lists",
+      "manageLists": "Manage lists...",
       "addList": "Add list",
       "restoreDefaults": "Restore defaults",
       "moveUp": "Move up",

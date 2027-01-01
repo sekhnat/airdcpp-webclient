@@ -11,6 +11,10 @@ import createViewFileStore, { initViewFileStore } from '@/stores/session/viewFil
 import createPrivateChatStore, {
   initPrivateChatStore,
 } from '@/stores/session/privateChatSessionSlice';
+import {
+  createHighlightRuleStore,
+  initHighlightRuleStore,
+} from '@/stores/session/highlightRuleSlice';
 import createHubStore, { initHubStore } from '@/stores/session/hubSessionSlice';
 
 export const createSessionStore = () => {
@@ -25,6 +29,7 @@ export const createSessionStore = () => {
       // Other
       events: createEventStore(),
       activity: createActivityStore(),
+      highlightRules: createHighlightRuleStore(),
 
       isInitialized: false,
       initialDataFetched: false,
@@ -47,6 +52,7 @@ export const initSessionStore = async (
 
     initEventStore(sessionStore, initData),
     initActivityStore(sessionStore, initData),
+    initHighlightRuleStore(sessionStore, initData),
   ];
 
   try {

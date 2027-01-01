@@ -10,6 +10,7 @@ import './style.css';
 import 'fixed-data-table-2/dist/fixed-data-table.css';
 
 import * as API from '@/types/api';
+import * as UI from '@/types/ui';
 
 import { TableManagerProps, useTableDataManager } from './effects/useTableDataManager';
 
@@ -36,6 +37,9 @@ export type VirtualTableProps = Omit<TableFooterProps, 't'> &
     viewId?: number | string;
 
     rowClassNameGetter?: RowClassNameGetter;
+
+    // Apply the highlight rules of the user to rows
+    rowHighlightSource?: UI.RowHighlightSource;
   }>;
 
 const VirtualTable = React.memo<VirtualTableProps>(
@@ -50,6 +54,7 @@ const VirtualTable = React.memo<VirtualTableProps>(
     sessionStore,
     moduleId,
     rowClassNameGetter,
+    rowHighlightSource,
     children,
   }) => {
     const dataLoader = useTableDataManager({
@@ -72,6 +77,7 @@ const VirtualTable = React.memo<VirtualTableProps>(
       <div className="virtual-table">
         <TableContainer
           rowClassNameGetter={rowClassNameGetter}
+          rowHighlightSource={rowHighlightSource}
           dataLoader={dataLoader}
           store={store}
           moduleId={moduleId}

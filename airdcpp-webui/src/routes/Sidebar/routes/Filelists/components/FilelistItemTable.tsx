@@ -72,6 +72,11 @@ interface ListBrowserProps {
   sessionT: UI.ModuleTranslator;
 }
 
+const HIGHLIGHT_SOURCE: UI.RowHighlightSource<API.FilelistItem> = {
+  context: API.HighlightRuleContextEnum.FILELIST,
+  textGetter: ({ name }) => [name],
+};
+
 const FilelistItemTable: React.FC<ListBrowserProps> = ({
   filelist,
   sessionT,
@@ -137,6 +142,7 @@ const FilelistItemTable: React.FC<ListBrowserProps> = ({
       <VirtualTable
         emptyRowsNodeGetter={emptyRowsNodeGetter}
         rowClassNameGetter={rowClassNameGetter}
+        rowHighlightSource={HIGHLIGHT_SOURCE}
         store={FilelistViewStore}
         entityId={filelist.id}
         viewId={filelist.location!.path}

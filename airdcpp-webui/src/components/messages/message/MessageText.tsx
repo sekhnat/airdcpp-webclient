@@ -11,6 +11,7 @@ interface MessageTextProps {
   user?: API.HubUser;
   label?: string;
   highlightMenuProps: UI.MessageActionMenuData;
+  applyRules?: boolean;
 }
 
 export const MessageText: React.FC<MessageTextProps> = ({

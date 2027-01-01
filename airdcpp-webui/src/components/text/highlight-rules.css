@@ -1,0 +1,22 @@
+/*
+  The colors are configured by the user, override the default ones of links and dupes
+  (:not(#_) is needed for having a higher specificity than the dupe colors)
+*/
+.highlight-rule.colored:not(#_),
+.highlight-rule.colored:not(#_) :is(a, .caption, .highlight, .dupe),
+.virtual-table .cell-wrapper.highlight-rule.colored:not(#_) :is(a, span, strong) {
+  color: var(--highlight-color) !important;
+}
+
+span.highlight-rule.background {
+  background-color: var(--highlight-background);
+}
+
+/* Fill the whole row instead of the content of the cell */
+.cell-wrapper.highlight-rule.background::before {
+  content: '';
+  position: absolute;
+  inset: -50px 0;
+  z-index: -1;
+  background-color: var(--highlight-background);
+}
