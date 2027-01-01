@@ -74,3 +74,17 @@ export interface SearchType {
   extensions: string[];
   default_type: boolean;
 }
+
+// The hub and the user aren't listed as they are not used
+export interface IncomingSearchQuery {
+  pattern: string;
+  file_type: 'tth' | 'directory' | 'file' | 'any';
+  extensions: string[];
+  excluded: string[];
+}
+
+export interface IncomingSearch {
+  // Matching items in share
+  results: object[];
+  query: IncomingSearchQuery;
+}

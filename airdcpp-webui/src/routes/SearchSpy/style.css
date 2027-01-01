@@ -1,0 +1,33 @@
+.search-spy {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.search-spy .options {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.search-spy .searches {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.search-spy .searches th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.search-spy .searches td.pattern {
+  word-break: break-word;
+}
+
+.search-spy .searches td.time {
+  white-space: nowrap;
+}

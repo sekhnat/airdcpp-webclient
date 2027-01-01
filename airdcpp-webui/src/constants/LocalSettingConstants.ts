@@ -19,6 +19,8 @@ export const enum LocalSettings {
   BACKGROUND_IMAGE_URL = 'background_image_url',
 
   NO_INSTALL_PROMPT = 'no_install_prompt',
+
+  SEARCH_SPY_IGNORE_TTH = 'search_spy_ignore_tth',
 }
 
 type LocalFormFieldDefinition = UI.FormFieldDefinition & {
@@ -98,5 +100,11 @@ export const LocalSettingDefinitions: LocalFormFieldDefinition[] = [
     type: API.SettingTypeEnum.BOOLEAN,
     default_value: false,
     title: `Never show the application install prompt in Home view`,
+  },
+  {
+    key: LocalSettings.SEARCH_SPY_IGNORE_TTH,
+    type: API.SettingTypeEnum.BOOLEAN,
+    default_value: false,
+    title: 'Ignore TTH searches in search spy',
   },
 ];

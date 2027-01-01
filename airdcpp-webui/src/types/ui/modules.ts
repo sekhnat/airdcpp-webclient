@@ -13,6 +13,7 @@ export const enum Modules {
   EXTENSIONS = 'extensions',
   TRANSFERS = 'transfers',
   UPLOAD_QUEUE = 'uploadQueue',
+  SEARCH_SPY = 'searchSpy',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

@@ -1089,7 +1089,8 @@
     "logout": "Logout",
     "more": "More...",
     "favoriteUsers": "Favorite users",
-    "uploadQueue": "Upload queue"
+    "uploadQueue": "Upload queue",
+    "searchSpy": "Search spy"
   },
   "login": {
     "username": "Username",
@@ -1202,5 +1203,18 @@
       "removeUserFromUploadQueue": "Remove user from upload queue"
     },
     "noUsersWaitingForASlot": "No users waiting for a slot"
+  },
+  "searchSpy": {
+    "searchString": "Search string",
+    "count": "Count",
+    "hits": "Hits",
+    "lastSearched": "Last searched",
+    "total": "Total",
+    "searchesPerSecond": "Searches per second",
+    "hitRatio": "Hit ratio",
+    "ignoreTthSearches": "Ignore TTH searches",
+    "clear": "Clear",
+    "waitingForIncomingSearches": "Waiting for incoming searches",
+    "searchesAreCollectedOnlyWhenThisPageIsOpen": "Searches are collected only when this page is open"
   }
 }
