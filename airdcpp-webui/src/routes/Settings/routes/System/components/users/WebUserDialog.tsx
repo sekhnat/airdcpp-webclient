@@ -29,6 +29,7 @@ const enum PermissionAction {
   EDIT = 'Edit',
   VIEW = 'View',
   SEND_MESSAGES = 'Send messages',
+  SEND = 'Send',
 }
 
 type CaptionEntry =
@@ -140,6 +141,15 @@ const AccessCaptions: { [key in string]: CaptionEntry } = {
   },
   VIEW_FILE_EDIT: {
     title: 'Viewed files',
+    action: PermissionAction.EDIT,
+  },
+
+  USER_COMMANDS_SEND: {
+    title: 'Hub commands',
+    action: PermissionAction.SEND,
+  },
+  USER_COMMANDS_EDIT: {
+    title: 'Hub commands',
     action: PermissionAction.EDIT,
   },
 };

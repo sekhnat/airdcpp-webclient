@@ -2,6 +2,7 @@ import { RootSectionType } from '@/routes/Settings/types';
 
 import SettingSection from '../../components/SettingSection';
 
+import HubCommandsPage from './components/HubCommandsPage';
 import UserPage from './components/UserPage';
 import AwayPage from './components/AwayPage';
 import IgnorePage from './components/IgnorePage';
@@ -30,6 +31,11 @@ const Profile: RootSectionType = {
       url: 'ignored-users',
       noSave: true,
       component: IgnorePage,
+    },
+    {
+      title: 'Hub commands',
+      url: 'hub-commands',
+      component: HubCommandsPage,
     },
     {
       title: 'Miscellaneous',

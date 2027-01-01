@@ -760,7 +760,8 @@
       "notificationsCaption": "Notifications",
       "histories": "Histories",
       "events": "Events",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "hubCommands": "Hub commands"
     },
     "advanced": "Advanced",
     "noUnsavedChanges": "No unsaved changes",
@@ -819,6 +820,57 @@
         "form": {
           "nmdcEncodingHelp": "<0>Encoding setting is only used in NMDC hubs. ADC hubs will always use UTF-8 encoding.<1></1><2></2><3>Commonly used values:<1><0>Central Europe: cp1250</0><1>Cyrillic: cp1251</1><2>Western Europe: cp1252</2><3>Greek: cp1253</3><4>Turkish: cp1254</4><5>Hebrew: cp1256</5></1></3></0>"
         }
+      },
+      "hubCommands": {
+        "actions": {
+          "addCommand": "Add command",
+          "edit": "Edit",
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "remove": "Remove",
+          "prompts": {
+            "removeContent": "Are you sure that you want to remove the command {{item.name}}?",
+            "removeApprove": "Remove command",
+            "removeReject": "Don't remove"
+          }
+        },
+        "form": {
+          "typeName": "Type",
+          "typeOptionChat": "Hub chat message",
+          "typeOptionPrivate_message": "Private message",
+          "typeOptionRaw": "Raw protocol command",
+          "nameName": "Name",
+          "nameHelp": "Use / for creating submenus (and // for a normal slash)",
+          "commandName": "Command",
+          "commandHelp": "You may use parameters such as %[userNI] (nick of the user), %[myNI] (own nick), %[fileFN] (path of the file) and %[line:Reason] (asked when running the command)",
+          "nickName": "Receiver of the private message",
+          "contextsName": "Show in menus",
+          "contextsOptionHub": "Hubs",
+          "contextsOptionUser": "Users",
+          "contextsOptionSearch": "Search results",
+          "contextsOptionFilelist": "Filelists",
+          "hubUrlName": "Hub address",
+          "hubUrlHelp": "Leave empty for all NMDC hubs (or for all hubs if the command is a message). Use adc:// for all ADC hubs, and op (NMDC) or adc://op (ADC) for hubs where you are an operator.",
+          "onceName": "Send only once per user when multiple items are selected"
+        },
+        "ownCommands": "Own commands",
+        "ownCommandsHelp": "The commands are shown in the context menus, together with the commands sent by the hubs",
+        "noCommands": "No commands",
+        "addCommand": "Add command",
+        "editCommand": "Edit command",
+        "name": "Name",
+        "type": "Type",
+        "command": "Command",
+        "menus": "Menus",
+        "hub": "Hub",
+        "separator": "Separator",
+        "hubChatMessage": "Hub chat message",
+        "privateMessage": "Private message",
+        "rawProtocolCommand": "Raw protocol command",
+        "hubs": "Hubs",
+        "users": "Users",
+        "searchResults": "Search results",
+        "filelists": "Filelists"
       }
     },
     "extensions": {
@@ -939,7 +991,9 @@
           "sendMessages": "Send messages",
           "privateChat": "Private chat",
           "filelists": "Filelists",
-          "viewedFiles": "Viewed files"
+          "viewedFiles": "Viewed files",
+          "hubCommands": "Hub commands",
+          "send": "Send"
         },
         "addWebUser": "Add web user",
         "editUser": "Edit user",

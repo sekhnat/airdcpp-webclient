@@ -36,6 +36,9 @@ export const enum AccessEnum {
 
   VIEW_FILE_VIEW = 'view_file_view',
   VIEW_FILE_EDIT = 'view_file_edit',
+
+  USER_COMMANDS_SEND = 'user_commands_send',
+  USER_COMMANDS_EDIT = 'user_commands_edit',
 }
 
 export interface WebUserBase {
