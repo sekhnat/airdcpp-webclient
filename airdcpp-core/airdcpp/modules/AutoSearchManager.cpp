@@ -44,6 +44,9 @@ using ranges::copy_if;
 #define CONFIG_NAME "AutoSearch.xml"
 #define XML_GROUPING_VERSION 1
 
+// Time to wait for the results when a disabled item is searched for manually
+#define MANUAL_SEARCH_TIMEOUT_SECONDS (5 * 60)
+
 AutoSearchManager::AutoSearchManager() noexcept
 {
 	TimerManager::getInstance()->addListener(this);
@@ -83,6 +86,10 @@ AutoSearchPtr AutoSearchManager::addAutoSearch(const string& ss, const string& a
 
 /* List changes */
 void AutoSearchManager::addAutoSearch(AutoSearchPtr aAutoSearch, bool search, bool loading) noexcept {
+	if (aAutoSearch->getTarget().empty()) {
+		aAutoSearch->setTarget(SETTING(DOWNLOAD_DIRECTORY));
+	}
+
 	aAutoSearch->prepareUserMatcher();
 	aAutoSearch->updatePattern();
 	aAutoSearch->updateSearchTime();
@@ -122,25 +129,31 @@ bool AutoSearchManager::validateAutoSearchStr(const string& aStr) const noexcept
 }
 
 bool AutoSearchManager::setItemActive(AutoSearchPtr& as, bool toActive) noexcept {
-	if (as->getEnabled() == toActive) {
-		return false;
+	time_t lastSearch = 0;
+	{
+		WLock l(cs);
+		if (as->getEnabled() == toActive) {
+			return false;
+		}
+
+		if (as->expirationTimeReached() && toActive) {
+			// move the expiration date
+			const auto expireDays = SETTING(AUTOSEARCH_EXPIRE_DAYS);
+			as->setExpireTime(expireDays > 0 ? GET_TIME() + expireDays * 24 * 60 * 60 : 0);
+		} else if (as->maxNumberReached() && toActive) {
+			// increase the maximum number by one
+			as->setMaxNumber(as->getMaxNumber()+1);
+		}
+
+		as->setEnabled(toActive);
+		as->updateStatus();
+		lastSearch = as->getLastSearch();
 	}
 
-	if (as->expirationTimeReached() && toActive) {
-		// move the expiration date
-		as->setExpireTime(GET_TIME() + SETTING(AUTOSEARCH_EXPIRE_DAYS)*24*60*60);
-	} else if (as->maxNumberReached() && toActive) {
-		// increase the maximum number by one
-		as->setMaxNumber(as->getMaxNumber()+1);
-	}
-	{
-		RLock l(cs);
-		as->setEnabled(toActive);
-		updateStatus(as, true);
-	}
+	fireUpdated(as, true);
 
 	//No items enabled at this time? Schedule search for it...
-	if(toActive && nextSearch == 0 && (as->getLastSearch() + SETTING(AUTOSEARCH_EVERY) * 60 < GET_TIME()))
+	if(toActive && nextSearch == 0 && (lastSearch + SETTING(AUTOSEARCH_EVERY) * 60 < GET_TIME()))
 		delayEvents.addEvent(SEARCH_ITEM, [this] { maybePopSearchItem(GET_TICK(), true); }, 1000);
 
 	delayEvents.addEvent(RECALCULATE_SEARCH, [this] { resetSearchTimes(GET_TICK()); }, 1000);
@@ -148,9 +161,13 @@ bool AutoSearchManager::setItemActive(AutoSearchPtr& as, bool toActive) noexcept
 	return true;
 }
 
-bool AutoSearchManager::updateAutoSearch(AutoSearchPtr& ipw) noexcept {
+bool AutoSearchManager::updateAutoSearch(AutoSearchPtr& ipw, const UpdateF& aUpdateF) noexcept {
 	{
 		WLock l(cs);
+		if (aUpdateF) {
+			aUpdateF(*ipw);
+		}
+
 		ipw->prepareUserMatcher();
 		ipw->updatePattern();
 		ipw->updateSearchTime();
@@ -161,22 +178,35 @@ bool AutoSearchManager::updateAutoSearch(AutoSearchPtr& ipw) noexcept {
 	delayEvents.addEvent(RECALCULATE_SEARCH, [this] { resetSearchTimes(GET_TICK()); }, 1000);
 	//if (find_if(searchItems, [ipw](const AutoSearchPtr as) { return as->getSearchString() == ipw->getSearchString() && compare(ipw->getToken(), as->getToken()) != 0; }) != searchItems.end())
 	//	return false;
-	fire(AutoSearchManagerListener::ItemUpdated(), ipw, true);
 	dirty = true;
+	fireUpdated(ipw, true);
 	return true;
 }
 
-void AutoSearchManager::updateStatus(AutoSearchPtr& as, bool setTabDirty) noexcept {
-	as->updateStatus();
+void AutoSearchManager::fireUpdated(const AutoSearchPtr& as, bool setTabDirty) noexcept {
+	// The listeners may read the item, the lock must not be held when calling this
 	fire(AutoSearchManagerListener::ItemUpdated(), as, setTabDirty);
 }
 
-void AutoSearchManager::changeNumber(AutoSearchPtr as, bool increase) noexcept {
-	WLock l(cs);
-	as->changeNumber(increase);
-	as->setLastError(Util::emptyString);
+void AutoSearchManager::setError(const AutoSearchPtr& as, const string& aError) noexcept {
+	{
+		WLock l(cs);
+		as->setLastError(aError);
+	}
 
-	updateStatus(as, true);
+	fireUpdated(as, true);
+}
+
+void AutoSearchManager::changeNumber(AutoSearchPtr as, bool increase) noexcept {
+	{
+		WLock l(cs);
+		as->changeNumber(increase);
+		as->setLastError(Util::emptyString);
+		as->updateStatus();
+	}
+
+	dirty = true;
+	fireUpdated(as, true);
 }
 
 void AutoSearchManager::removeAutoSearch(AutoSearchPtr& aItem) noexcept {
@@ -185,13 +215,29 @@ void AutoSearchManager::removeAutoSearch(AutoSearchPtr& aItem) noexcept {
 		WLock l(cs);
 		hasItem = searchItems.hasItem(aItem);
 		if(hasItem) {
-			fire(AutoSearchManagerListener::ItemRemoved(), aItem);
 			searchItems.removeItem(aItem);
+			searchResults.erase(aItem->getToken());
 			dirty = true;
 		}
 	}
-	if(hasItem)
-		delayEvents.addEvent(RECALCULATE_SEARCH, [=] { resetSearchTimes(GET_TICK()); }, 1000);
+
+	if (hasItem) {
+		fire(AutoSearchManagerListener::ItemRemoved(), aItem);
+		delayEvents.addEvent(RECALCULATE_SEARCH, [this] { resetSearchTimes(GET_TICK()); }, 1000);
+	}
+}
+
+AutoSearchPtr AutoSearchManager::getSearchByToken(ProfileToken aToken) const noexcept {
+	RLock l(cs);
+	return searchItems.getItem(aToken);
+}
+
+AutoSearchList AutoSearchManager::getSearchItemList() const noexcept {
+	AutoSearchList ret;
+
+	RLock l(cs);
+	ranges::copy(searchItems.getItems() | views::values, back_inserter(ret));
+	return ret;
 }
 
 AutoSearchList AutoSearchManager::getSearchesByBundle(const BundlePtr& aBundle) const noexcept{
@@ -267,8 +313,7 @@ string AutoSearchManager::getBundleStatuses(const AutoSearchPtr& as) const noexc
 /* Bundle updates */
 
 void AutoSearchManager::clearError(AutoSearchPtr& as) noexcept {
-	as->setLastError(Util::emptyString);
-	fire(AutoSearchManagerListener::ItemUpdated(), as, true);
+	setError(as, Util::emptyString);
 }
 
 void AutoSearchManager::on(DirectoryListingManagerListener::DirectoryDownloadProcessed, const DirectoryDownloadPtr& aDirectoryInfo, const DirectoryBundleAddResult& aQueueInfo, const string& /*aError*/) noexcept {
@@ -280,30 +325,33 @@ void AutoSearchManager::on(DirectoryDownloadFailed, const DirectoryDownloadPtr& 
 }
 
 void AutoSearchManager::onBundleCreated(const BundlePtr& aBundle, const void* aSearch) noexcept {
-	bool found = false;
+	AutoSearchPtr as = nullptr;
 	{
 		WLock l(cs);
-		auto as = searchItems.getItem(aSearch);
+		as = searchItems.getItem(aSearch);
 		if (as) {
 			aBundle->setAddedByAutoSearch(true); //yes, not the best place to modify bundle information.
 			as->addBundle(aBundle);
-			updateStatus(as, true);
+			as->updateStatus();
 			dirty = true;
-			found = true;
 		}
 	}
 
-	if (found) {
+	if (as) {
+		fireUpdated(as, true);
 		delayEvents.addEvent(RECALCULATE_SEARCH, [=] { resetSearchTimes(GET_TICK()); }, 1000);
 	}
 }
 
 void AutoSearchManager::onBundleError(const void* aSearch, const string& aError, const string& aBundleName, const HintedUser& aUser) noexcept {
-	RLock l(cs);
-	auto as = searchItems.getItem(aSearch);
+	AutoSearchPtr as = nullptr;
+	{
+		RLock l(cs);
+		as = searchItems.getItem(aSearch);
+	}
+
 	if (as) {
-		as->setLastError(STRING_F(AS_ERROR, aBundleName % aError % Util::formatCurrentTime() % ClientManager::getInstance()->getFormattedNicks(aUser)));
-		fire(AutoSearchManagerListener::ItemUpdated(), as, true);
+		setError(as, STRING_F(AS_ERROR, aBundleName % aError % Util::formatCurrentTime() % ClientManager::getInstance()->getFormattedNicks(aUser)));
 	}
 
 	//logMessage(aError, true);
@@ -319,16 +367,17 @@ void AutoSearchManager::on(QueueManagerListener::BundleStatusChanged, const Bund
 	auto items = getSearchesByBundle(aBundle);
 	bool found = false, searched = false;
 	for (auto& as : items) {
-		if (!as->hasBundle(aBundle)) {
-			continue;
+		{
+			WLock l(cs);
+			if (!as->hasBundle(aBundle)) {
+				continue;
+			}
+
+			as->updateStatus();
 		}
 
 		found = true;
-
-		{
-			RLock l(cs);
-			updateStatus(as, true);
-		}
+		fireUpdated(as, true);
 
 		if (!searched && filesMissing) {
 			searchItem(as, TYPE_NORMAL);
@@ -342,9 +391,8 @@ void AutoSearchManager::on(QueueManagerListener::BundleStatusChanged, const Bund
 }
 
 void AutoSearchManager::onRemoveBundle(const BundlePtr& aBundle, bool finished) noexcept {
-	AutoSearchList expired, removed;
+	AutoSearchList expired, removed, updated;
 	auto items = getSearchesByBundle(aBundle);
-	bool itemsEnabled = false;
 	{
 		WLock l(cs);
 		for (auto& as : items) {
@@ -353,12 +401,15 @@ void AutoSearchManager::onRemoveBundle(const BundlePtr& aBundle, bool finished) 
 			} else if (as->onBundleRemoved(aBundle, finished)) {
 				expired.push_back(as);
 			} else {
-				itemsEnabled = true;
 				as->setLastError(Util::emptyString);
 				dirty = true;
-				fire(AutoSearchManagerListener::ItemUpdated(), as, true);
+				updated.push_back(as);
 			}
 		}
+	}
+
+	for (const auto& as : updated) {
+		fireUpdated(as, true);
 	}
 
 	handleExpiredItems(expired);
@@ -367,7 +418,7 @@ void AutoSearchManager::onRemoveBundle(const BundlePtr& aBundle, bool finished) 
 		logMessage(STRING_F(COMPLETE_ITEM_X_REMOVED, as->getSearchString()), LogMessage::SEV_INFO);
 	}
 	//One or more items got in searching state again
-	if (itemsEnabled)
+	if (!updated.empty())
 		delayEvents.addEvent(RECALCULATE_SEARCH, [=] { resetSearchTimes(GET_TICK());  }, 2000);
 	
 }
@@ -383,9 +434,12 @@ void AutoSearchManager::handleExpiredItems(AutoSearchList& expired) noexcept{
 		} else {
 			// disabled already
 
-			RLock l(cs);
-			as->updateStatus();
-			fire(AutoSearchManagerListener::ItemUpdated(), as, false);
+			{
+				WLock l(cs);
+				as->updateStatus();
+			}
+
+			fireUpdated(as, false);
 		}
 	}
 }
@@ -418,20 +472,8 @@ string AutoSearch::getFormatedSearchString() const noexcept {
 /* Item searching */
 void AutoSearchManager::performSearch(AutoSearchPtr& as, StringList& aHubs, SearchType aType, uint64_t aTick) noexcept {
 
-	//Get the search type
-	StringList extList;
-	auto ftype = Search::TYPE_ANY;
-	try {
-		string name;
-		auto& typeManager = SearchManager::getInstance()->getSearchTypes();
-		typeManager.getSearchType(as->getFileType(), ftype, extList, name);
-	} catch(const SearchTypeException&) {
-		//reset to default
-		as->setFileType(SEARCH_TYPE_ANY);
-	}
-
-	string searchWord;
-	bool failedBundle = false;
+	string searchWord, fileType, excluded;
+	bool failedBundle = false, recent = false;
 	
 	//Update the item
 	{
@@ -444,30 +486,54 @@ void AutoSearchManager::performSearch(AutoSearchPtr& as, StringList& aHubs, Sear
 				failedBundle = true;
 			}
 		}
+
+		if (!failedBundle)
+			searchWord = as->getFormatedSearchString();
+
+		if ((aType == TYPE_MANUAL_BG || aType == TYPE_MANUAL_FG) && !as->getEnabled()) {
+			as->setManualSearch(true);
+			as->setStatus(AutoSearch::STATUS_MANUAL);
+		}
+
+		if (aType == TYPE_MANUAL_FG) {
+			as->setLastSearch(GET_TIME());
+		}
+
+		fileType = as->getFileType();
+		excluded = as->getExcludedString();
+		recent = as->isRecent();
 	}
 
-	if (!failedBundle)
-		searchWord = as->getFormatedSearchString();
-
-	if ((aType == TYPE_MANUAL_BG || aType == TYPE_MANUAL_FG) && !as->getEnabled()) {
-		as->setManualSearch(true);
-		as->setStatus(AutoSearch::STATUS_MANUAL);
+	//Get the search type
+	StringList extList;
+	auto ftype = Search::TYPE_ANY;
+	try {
+		string name;
+		auto& typeManager = SearchManager::getInstance()->getSearchTypes();
+		typeManager.getSearchType(fileType, ftype, extList, name);
+	} catch(const SearchTypeException&) {
+		//reset to default
+		WLock l(cs);
+		as->setFileType(SEARCH_TYPE_ANY);
 	}
 	
 	//Run the search
 	if (aType == TYPE_MANUAL_FG) {
-		as->setLastSearch(GET_TIME());
 		fire(AutoSearchManagerListener::SearchForeground(), as, searchWord);
 	} else if (!ClientManager::getInstance()->hasSearchQueueOverflow()) {
 		auto s = make_shared<Search>(aType == TYPE_MANUAL_BG ? Priority::NORMAL : Priority::LOWEST, "as");
 		s->query = searchWord;
 		s->fileType = ftype;
 		s->exts = extList;
-		s->excluded = SearchQuery::parseSearchString(as->getExcludedString());
+		s->excluded = SearchQuery::parseSearchString(excluded);
 
 		auto searchInfo = SearchManager::getInstance()->search(aHubs, s);
 		if (!searchInfo.queuedHubUrls.empty()) {
-			as->setLastSearch(GET_TIME()); //set the item as searched only when we actually were able to queue a search for it.
+			{
+				WLock l(cs);
+				as->setLastSearch(GET_TIME()); //set the item as searched only when we actually were able to queue a search for it.
+			}
+
 			string msg;
 			//Report
 			if (searchInfo.queueTime == 0) {
@@ -478,7 +544,7 @@ void AutoSearchManager::performSearch(AutoSearchPtr& as, StringList& aHubs, Sear
 					msg = CSTRING_F(AUTOSEARCH_ADDED_SEARCHED, searchWord);
 				}
 				else {
-					msg = as->isRecent() ? STRING_F(ITEM_SEARCHED_RECENT, searchWord) : STRING_F(ITEM_SEARCHED, searchWord);
+					msg = recent ? STRING_F(ITEM_SEARCHED_RECENT, searchWord) : STRING_F(ITEM_SEARCHED, searchWord);
 				}
 			} else {
 				auto time = searchInfo.queueTime / 1000;
@@ -489,7 +555,7 @@ void AutoSearchManager::performSearch(AutoSearchPtr& as, StringList& aHubs, Sear
 					msg = CSTRING_F(AUTOSEARCH_ADDED_SEARCHED_IN, searchWord % time);
 				}
 				else {
-					msg = as->isRecent() ? STRING_F(ITEM_SEARCHED_IN_RECENT, searchWord % time) : STRING_F(ITEM_SEARCHED_IN, searchWord % time);
+					msg = recent ? STRING_F(ITEM_SEARCHED_IN_RECENT, searchWord % time) : STRING_F(ITEM_SEARCHED_IN, searchWord % time);
 				}
 			}
 			fire(AutoSearchManagerListener::ItemSearched(), as, msg);
@@ -498,10 +564,11 @@ void AutoSearchManager::performSearch(AutoSearchPtr& as, StringList& aHubs, Sear
 	}
 
 	resetSearchTimes(aTick, false);
-	fire(AutoSearchManagerListener::ItemUpdated(), as, false);
+	fireUpdated(as, false);
 }
+
 void AutoSearchManager::resetSearchTimes(uint64_t aTick, bool aRecalculate/* = true*/) noexcept {
-	RLock l(cs);
+	WLock l(cs);
 	if (searchItems.getItems().empty()) {
 		nextSearch = 0;
 		return;
@@ -590,6 +657,13 @@ void AutoSearchManager::checkItems() noexcept {
 		for (const auto& as: searchItems.getItems() | views::values) {
 			bool fireUpdate = false;
 
+			// No (matching) results were received for the manual search?
+			if (as->getManualSearch() && as->getLastSearch() + MANUAL_SEARCH_TIMEOUT_SECONDS < GET_TIME()) {
+				as->setManualSearch(false);
+				as->updateStatus();
+				fireUpdate = true;
+			}
+
 			//update possible priority change
 			auto newPrio = as->calculatePriority();
 			if(!as->isRecent() && newPrio != as->getPriority()) {
@@ -635,7 +709,7 @@ void AutoSearchManager::checkItems() noexcept {
 		}
 	}
 
-	ranges::for_each(updateitems, [=](const AutoSearchPtr& as) { fire(AutoSearchManagerListener::ItemUpdated(), as, false); });
+	ranges::for_each(updateitems, [this](const AutoSearchPtr& as) { fireUpdated(as, false); });
 
 	//No other enabled searches, start searching for the newly enabled immediately...
 	if (itemsEnabled > 0 && nextSearch == 0) {
@@ -648,18 +722,13 @@ void AutoSearchManager::checkItems() noexcept {
 	handleExpiredItems(expired);
 }
 
-AutoSearchList AutoSearchManager::matchResult(const SearchResultPtr& sr) noexcept {
-	AutoSearchList matches;
+AutoSearchManager::MatchList AutoSearchManager::matchResult(const SearchResultPtr& sr) const noexcept {
+	MatchList matches;
 
 	RLock l (cs);
 	for(auto& as: searchItems.getItems() | views::values) {
 		if (!as->allowNewItems() && !as->getManualSearch())
 			continue;
-			
-		if (as->getManualSearch()) {
-			as->setManualSearch(false);
-			as->updateStatus();
-		}
 
 		//match
 		if (as->getFileType() == SEARCH_TYPE_TTH) {
@@ -696,7 +765,7 @@ AutoSearchList AutoSearchManager::matchResult(const SearchResultPtr& sr) noexcep
 		}
 
 		//we have a valid result
-		matches.push_back(as);
+		matches.emplace_back(as, as->getFileType());
 	}
 
 	return matches;
@@ -711,8 +780,8 @@ void AutoSearchManager::on(SearchManagerListener::SR, const SearchResultPtr& sr)
 	auto matches = matchResult(sr);
 
 	//extra checks outside the lock
-	for (auto& as: matches) {
-		if (!SearchTypes::isDefaultTypeStr(as->getFileType())) {
+	for (auto& [as, fileType]: matches) {
+		if (!SearchTypes::isDefaultTypeStr(fileType)) {
 			if (sr->getType() == SearchResult::Type::DIRECTORY)
 				continue;
 
@@ -724,7 +793,7 @@ void AutoSearchManager::on(SearchManagerListener::SR, const SearchResultPtr& sr)
 					string typeName;
 					Search::TypeModes tmp;
 					auto& typeManager = SearchManager::getInstance()->getSearchTypes();
-					typeManager.getSearchType(as->getFileType(), tmp, exts, typeName);
+					typeManager.getSearchType(fileType, tmp, exts, typeName);
 				}
 
 				auto fileName = sr->getFileName();
@@ -739,45 +808,68 @@ void AutoSearchManager::on(SearchManagerListener::SR, const SearchResultPtr& sr)
 			}
 		}
 
+		bool collecting = false;
 		{
 			WLock l(cs);
+			if (!searchItems.hasItem(as)) {
+				continue;
+			}
+
 			auto& rl = searchResults[as->getToken()];
 			if (rl.empty()) {
 				as->setStatus(AutoSearch::STATUS_COLLECTING);
-				fire(AutoSearchManagerListener::ItemUpdated(), as, false);
+				collecting = true;
 			} else if (find_if(rl, [&sr](const SearchResultPtr& aSR) { return aSR->getUser() == sr->getUser() && aSR->getAdcPath() == sr->getAdcPath(); }) != rl.end()) {
 				//don't add the same result multiple times, makes the counting more reliable
-				return;
+				continue;
 			}
 			rl.push_back(sr);
 		}
 
-		delayEvents.addEvent(as->getToken(), [this, as] { pickNameMatch(as); }, 2000);
+		if (collecting) {
+			fireUpdated(as, false);
+		}
+
+		delayEvents.addEvent(as->getToken(), [this, item = as] { pickNameMatch(item); }, 2000);
 	}
 }
 
 void AutoSearchManager::pickNameMatch(AutoSearchPtr as) noexcept{
 	SearchResultList results;
 	int64_t minWantedSize = -1;
+	AutoSearch info;
 
 	//get the result list
 	{
 		WLock l(cs);
+		if (!searchItems.hasItem(as)) {
+			// Removed while the results were being collected
+			return;
+		}
+
 		auto p = searchResults.find(as->getToken());
 		if (p != searchResults.end()) {
 			results.swap(p->second);
 			searchResults.erase(p);
 		}
 
-		updateStatus(as, false);
+		as->setManualSearch(false);
+		as->updateStatus();
 		if (as->getStatus() == AutoSearch::STATUS_FAILED_MISSING) {
 			auto bundle = find_if(as->getBundles(), Bundle::HasStatus(Bundle::STATUS_VALIDATION_ERROR));
 			dcassert(bundle != as->getBundles().end());
 			minWantedSize = (*bundle)->getSize();
 		}
+
+		info = *as;
 	}
 
+	fireUpdated(as, false);
+
 	dcassert(!results.empty());
+	if (results.empty()) {
+		return;
+	}
 
 	//sort results by the name
 	unordered_map<string, SearchResultList> dirList;
@@ -786,14 +878,14 @@ void AutoSearchManager::pickNameMatch(AutoSearchPtr as) noexcept{
 	}
 
 	//we'll pick one name (or all of them, if the item isn't going to be removed after completion)
-	if (as->getRemove() || as->usingIncrementation()) {
+	if (info.getRemove() || info.usingIncrementation()) {
 		auto p = find_if(dirList | views::keys, [](const string& s) { return s.find("proper") != string::npos; }).base();
 		if (p == dirList.end()) {
 			p = find_if(dirList | views::keys, [](const string& s) { return s.find("repack") != string::npos; }).base();
 		}
 
 		if (p == dirList.end()) {
-			if (as->getStatus() == AutoSearch::STATUS_POSTSEARCH) //don't download anything
+			if (info.getStatus() == AutoSearch::STATUS_POSTSEARCH) //don't download anything
 				return;
 
 			// no repack or proper, pick the one with most matches
@@ -808,33 +900,31 @@ void AutoSearchManager::pickNameMatch(AutoSearchPtr as) noexcept{
 
 	for (auto& [dir, resultList] : dirList) {
 		// dupe check
-		if (as->getFileType() == SEARCH_TYPE_DIRECTORY) {
+		if (info.getFileType() == SEARCH_TYPE_DIRECTORY) {
 			//check shared
-			if (as->getCheckAlreadyShared()) {
+			if (info.getCheckAlreadyShared()) {
 				auto paths = ShareManager::getInstance()->getAdcDirectoryDupePaths(dir);
 				if (!paths.empty()) {
-					as->setLastError(STRING_F(DIR_SHARED_ALREADY, paths.front()));
-					fire(AutoSearchManagerListener::ItemUpdated(), as, true);
+					setError(as, STRING_F(DIR_SHARED_ALREADY, paths.front()));
 					continue;
 				}
 			}
 
 			//check queued
-			if (as->getCheckAlreadyQueued() && as->getStatus() != AutoSearch::STATUS_FAILED_MISSING) {
+			if (info.getCheckAlreadyQueued() && info.getStatus() != AutoSearch::STATUS_FAILED_MISSING) {
 				auto paths = QueueManager::getInstance()->getAdcDirectoryDupePaths(dir);
 				if (!paths.empty()) {
-					as->setLastError(STRING_F(DIR_QUEUED_ALREADY, dir));
-					fire(AutoSearchManagerListener::ItemUpdated(), as, true);
+					setError(as, STRING_F(DIR_QUEUED_ALREADY, dir));
 					continue;
 				}
 			}
 		}
 
-		downloadList(resultList, as, minWantedSize);
+		downloadList(resultList, as, info, minWantedSize);
 	}
 }
 
-void AutoSearchManager::downloadList(SearchResultList& srl, AutoSearchPtr& as, int64_t minWantedSize) noexcept{
+void AutoSearchManager::downloadList(SearchResultList& srl, AutoSearchPtr& as, const AutoSearch& aInfo, int64_t minWantedSize) noexcept{
 	auto getDownloadSize = [&srl](int64_t minSize) {
 		//pick the item that has most size matches
 		unordered_map<int64_t, int> sizeMap;
@@ -874,25 +964,25 @@ void AutoSearchManager::downloadList(SearchResultList& srl, AutoSearchPtr& as, i
 	SearchResult::pickResults(srl, SETTING(MAX_AUTO_MATCH_SOURCES));
 
 	for (const auto& sr : srl) {
-		handleAction(sr, as);
+		handleAction(sr, as, aInfo);
 	}
 }
 
-void AutoSearchManager::handleAction(const SearchResultPtr& sr, AutoSearchPtr& as) noexcept {
-	if (as->getAction() == AutoSearch::ACTION_QUEUE || as->getAction() == AutoSearch::ACTION_DOWNLOAD) {
+void AutoSearchManager::handleAction(const SearchResultPtr& sr, AutoSearchPtr& as, const AutoSearch& aInfo) noexcept {
+	if (aInfo.getAction() == AutoSearch::ACTION_QUEUE || aInfo.getAction() == AutoSearch::ACTION_DOWNLOAD) {
 		try {
 			if (sr->getType() == SearchResult::Type::DIRECTORY) {
-				if ((as->getRemove() || as->usingIncrementation()) && DirectoryListingManager::getInstance()->hasDirectoryDownload(sr->getFileName(), as.get())) {
+				if ((aInfo.getRemove() || aInfo.usingIncrementation()) && DirectoryListingManager::getInstance()->hasDirectoryDownload(sr->getFileName(), as.get())) {
 					return;
 				}
 
 				auto listData = FilelistAddData(sr->getUser(), as.get(), sr->getAdcFilePath());
-				auto priority = as->getAction() == AutoSearch::ACTION_QUEUE ? Priority::PAUSED : Priority::DEFAULT;
-				DirectoryListingManager::getInstance()->addDirectoryDownloadHookedThrow(listData, sr->getFileName(), as->getTarget(), priority, DirectoryDownload::ErrorMethod::NONE);
+				auto priority = aInfo.getAction() == AutoSearch::ACTION_QUEUE ? Priority::PAUSED : Priority::DEFAULT;
+				DirectoryListingManager::getInstance()->addDirectoryDownloadHookedThrow(listData, sr->getFileName(), aInfo.getTarget(), priority, DirectoryDownload::ErrorMethod::NONE);
 			} else {
-				auto prio = as->getAction() == AutoSearch::ACTION_QUEUE ? Priority::PAUSED : Priority::DEFAULT;
+				auto prio = aInfo.getAction() == AutoSearch::ACTION_QUEUE ? Priority::PAUSED : Priority::DEFAULT;
 				auto fileInfo = BundleFileAddData(sr->getFileName(), sr->getTTH(), sr->getSize(), prio, sr->getDate());
-				auto options = BundleAddOptions(as->getTarget(), sr->getUser(), as.get());
+				auto options = BundleAddOptions(aInfo.getTarget(), sr->getUser(), as.get());
 				auto result = QueueManager::getInstance()->createFileBundleHooked(options, fileInfo);
 
 				onBundleCreated(result.bundle, as.get());
@@ -901,29 +991,140 @@ void AutoSearchManager::handleAction(const SearchResultPtr& sr, AutoSearchPtr& a
 			onBundleError(as.get(), e.getError(), sr->getFileName(), sr->getUser());
 			return;
 		}
-	} else if (as->getAction() == AutoSearch::ACTION_REPORT) {
+	} else if (aInfo.getAction() == AutoSearch::ACTION_REPORT) {
 		auto u = ClientManager::getInstance()->findOnlineUser(sr->getUser());
 		if (u) {
 			auto client = u->getClient();
 			if (client && client->isConnected()) {
 				//TODO: use magnet link
 				client->statusMessage(STRING(AUTO_SEARCH) + ": " +
-					STRING_F(AS_X_FOUND_FROM, Text::toLower(sr->getType() == SearchResult::Type::DIRECTORY ? STRING(FILE) : STRING(DIRECTORY)) % sr->getFileName() % u->getIdentity().getNick()), LogMessage::SEV_INFO);
+					STRING_F(AS_X_FOUND_FROM, Text::toLower(sr->getType() == SearchResult::Type::DIRECTORY ? STRING(DIRECTORY) : STRING(FILE)) % sr->getFileName() % u->getIdentity().getNick()), LogMessage::SEV_INFO);
 			}
 
-			if (as->getRemove()) {
+			if (aInfo.getRemove()) {
 				removeAutoSearch(as);
-				logMessage(STRING_F(COMPLETE_ITEM_X_REMOVED, as->getSearchString()), LogMessage::SEV_INFO);
+				logMessage(STRING_F(COMPLETE_ITEM_X_REMOVED, aInfo.getSearchString()), LogMessage::SEV_INFO);
 			}
 		}
 	}
 }
 
 void AutoSearchManager::moveItemToGroup(AutoSearchPtr& as, const string& aGroup) {
-	if ((aGroup.empty() && !as->getGroup().empty()) || hasGroup(aGroup)) {
+	{
+		WLock l(cs);
+		if (as->getGroup() == aGroup || (!aGroup.empty() && ranges::find(groups, aGroup) == groups.end())) {
+			return;
+		}
+
 		as->setGroup(aGroup);
-		fire(AutoSearchManagerListener::ItemUpdated(), as, false);
 	}
+
+	dirty = true;
+	fireUpdated(as, false);
+}
+
+void AutoSearchManager::onGroupsChanged() noexcept {
+	dirty = true;
+	fire(AutoSearchManagerListener::GroupsUpdated());
+}
+
+void AutoSearchManager::setGroups(const AutoSearchGroups& newGroups) noexcept {
+	{
+		WLock l(cs);
+		groups = newGroups;
+	}
+
+	onGroupsChanged();
+}
+
+bool AutoSearchManager::addGroup(const string& aName) noexcept {
+	{
+		WLock l(cs);
+		if (aName.empty() || ranges::find(groups, aName) != groups.end()) {
+			return false;
+		}
+
+		groups.push_back(aName);
+	}
+
+	onGroupsChanged();
+	return true;
+}
+
+bool AutoSearchManager::renameGroup(const string& aName, const string& aNewName) noexcept {
+	AutoSearchList updated;
+	{
+		WLock l(cs);
+		auto group = ranges::find(groups, aName);
+		if (group == groups.end() || aNewName.empty() || ranges::find(groups, aNewName) != groups.end()) {
+			return false;
+		}
+
+		*group = aNewName;
+		for (const auto& as : searchItems.getItems() | views::values) {
+			if (as->getGroup() == aName) {
+				as->setGroup(aNewName);
+				updated.push_back(as);
+			}
+		}
+	}
+
+	if (aName == SETTING(AS_FAILED_DEFAULT_GROUP)) {
+		SettingsManager::getInstance()->set(SettingsManager::AS_FAILED_DEFAULT_GROUP, aNewName);
+	}
+
+	onGroupsChanged();
+	ranges::for_each(updated, [this](const AutoSearchPtr& as) { fireUpdated(as, false); });
+	return true;
+}
+
+bool AutoSearchManager::removeGroup(const string& aName, bool aRemoveItems) noexcept {
+	AutoSearchList groupItems;
+	{
+		WLock l(cs);
+		auto group = ranges::find(groups, aName);
+		if (group == groups.end()) {
+			return false;
+		}
+
+		groups.erase(group);
+		for (const auto& as : searchItems.getItems() | views::values) {
+			if (as->getGroup() == aName) {
+				as->setGroup(Util::emptyString);
+				groupItems.push_back(as);
+			}
+		}
+	}
+
+	onGroupsChanged();
+	for (auto& as : groupItems) {
+		if (aRemoveItems) {
+			removeAutoSearch(as);
+		} else {
+			fireUpdated(as, false);
+		}
+	}
+
+	return true;
+}
+
+bool AutoSearchManager::moveGroup(const string& aName, bool aUp) noexcept {
+	{
+		WLock l(cs);
+		auto group = ranges::find(groups, aName);
+		if (group == groups.end()) {
+			return false;
+		}
+
+		if (aUp && group != groups.begin()) {
+			std::iter_swap(group, std::prev(group));
+		} else if (!aUp && std::next(group) != groups.end()) {
+			std::iter_swap(group, std::next(group));
+		}
+	}
+
+	onGroupsChanged();
+	return true;
 }
 
 int AutoSearchManager::getGroupIndex(const AutoSearchPtr& as) {
@@ -1055,7 +1256,7 @@ AutoSearchPtr AutoSearchManager::loadItemFromXml(SimpleXML& aXml) {
 		as->setCurNumber(aXml.getIntChildAttrib("CurNumber"));
 		as->setMaxNumber(aXml.getIntChildAttrib("MaxNumber"));
 		as->setNumberLen(aXml.getIntChildAttrib("MinNumberLen"));
-		as->setLastIncFinish(aXml.getBoolChildAttrib("LastIncFinish"));
+		as->setLastIncFinish(aXml.getTimeChildAttrib("LastIncFinish"));
 	}
 	aXml.resetCurrentChild();
 

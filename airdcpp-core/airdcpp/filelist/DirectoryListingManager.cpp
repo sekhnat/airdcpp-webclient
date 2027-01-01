@@ -38,7 +38,8 @@ DirectoryDownload::DirectoryDownload(const FilelistAddData& aListData, const str
 	id(directoryDownloadIdCounter++), priority(p), target(aTarget), bundleName(aBundleName), created(GET_TIME()), listData(aListData), errorMethod(aErrorMethod) { }
 
 bool DirectoryDownload::HasOwner::operator()(const DirectoryDownloadPtr& ddi) const noexcept {
-	return owner == ddi->getOwner() && Util::stricmp(a, ddi->getBundleName()) != 0;
+	// Processed downloads are kept in the list for a while
+	return ddi->getState() == State::PENDING && owner == ddi->getOwner() && Util::stricmp(a, ddi->getBundleName()) != 0;
 }
 
 DirectoryListingManager::DirectoryListingManager() noexcept {

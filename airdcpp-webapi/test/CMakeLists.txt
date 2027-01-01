@@ -34,4 +34,12 @@ if(TARGET airdcpp)
   add_test(NAME user_commands COMMAND user_command_test)
 
   set_tests_properties(dispatcher_queue user_commands PROPERTIES TIMEOUT 60)
+
+  if(BUILD_CORE_MODULES)
+    add_executable(auto_search_test AutoSearchTest.cpp)
+    target_link_libraries(auto_search_test PRIVATE airdcpp)
+    target_include_directories(auto_search_test PRIVATE "$<TARGET_PROPERTY:airdcpp,SOURCE_DIR>/airdcpp")
+    add_test(NAME auto_search COMMAND auto_search_test)
+    set_tests_properties(auto_search PROPERTIES TIMEOUT 60)
+  endif()
 endif()

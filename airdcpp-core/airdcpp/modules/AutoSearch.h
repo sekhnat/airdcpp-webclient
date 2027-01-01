@@ -152,7 +152,7 @@ public:
 
 	bool matchNick(const string& aStr) { return userMatcher.match(aStr); }
 	const string& getNickPattern() const noexcept { return userMatcher.pattern; }
-	string getDisplayName() noexcept;
+	string getDisplayName() const noexcept;
 
 	string getDisplayType() const noexcept;
 	string getSearchingStatus() const noexcept;
@@ -182,7 +182,7 @@ public:
 	string formatParams(bool formatMatcher) const noexcept;
 	void setUserMatcher(const string& aPattern) noexcept { userMatcher.pattern = aPattern; }
 	void prepareUserMatcher() { userMatcher.setMethod(StringMatch::WILDCARD);  userMatcher.prepare(); }
-	const string& getTarget() { return target; }
+	const string& getTarget() const noexcept { return target; }
 	void setTarget(const string& aTarget) noexcept;
 	bool removePostSearch() noexcept;
 	bool isExcluded(const string& aString) noexcept;

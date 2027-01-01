@@ -57,3 +57,16 @@ also requires the core library:
 cmake --build build --target user_command_test
 ctest --test-dir build --output-on-failure -R user_commands
 ```
+
+# Auto search tests
+
+The `auto_search` CTest test checks the search times, expiry, number delay, groups and
+saving of auto searches, and that the listeners can read the items while they are being
+changed by several threads. It also checks that saved RSS entries aren't removed by their
+age. It requires the core library built with the optional modules and uses a temporary
+config directory:
+
+```sh
+cmake --build build --target auto_search_test
+ctest --test-dir build --output-on-failure -R auto_search
+```

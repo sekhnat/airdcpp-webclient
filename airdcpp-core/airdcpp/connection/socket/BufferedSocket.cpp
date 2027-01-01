@@ -45,6 +45,7 @@ separator(aSeparator), v4only(v4only) {
 }
 
 atomic<long> BufferedSocket::sockets(0);
+atomic<bool> BufferedSocket::aborting(false);
 
 BufferedSocket::~BufferedSocket() {
 	--sockets;
@@ -511,7 +512,23 @@ bool BufferedSocket::checkEvents() {
 	return true;
 }
 
+void BufferedSocket::waitShutdown() noexcept {
+	const auto abortTick = GET_TICK() + SHUTDOWN_TIMEOUT;
+	while (sockets > 0) {
+		// Downloads from HTTP servers that don't respond would be waited for forever
+		if (GET_TICK() > abortTick) {
+			aborting = true;
+		}
+
+		Thread::sleep(100);
+	}
+}
+
 void BufferedSocket::checkSocket() {
+	if (aborting) {
+		throw SocketException(STRING(DISCONNECTED));
+	}
+
 	auto [read, _] = sock->wait(POLL_TIMEOUT, true, false);
 	if (read) {
 		threadRead();

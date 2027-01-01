@@ -35,6 +35,8 @@
 #include <airdcpp/core/Speaker.h>
 #include <airdcpp/core/timer/TimerManagerListener.h>
 
+#include <atomic>
+
 
 namespace dcpp {
 
@@ -64,12 +66,18 @@ public:
 	void clearPaths(AutoSearchPtr as) noexcept;
 
 	void getMenuInfo(const AutoSearchPtr& as, BundleList& bundleInfo, AutoSearch::FinishedPathMap& finishedPaths) const noexcept;
-	bool updateAutoSearch(AutoSearchPtr& ipw) noexcept;
+	// The optional function can be used for editing the item (the manager is locked while it's being called)
+	using UpdateF = std::function<void(AutoSearch&)>;
+	bool updateAutoSearch(AutoSearchPtr& ipw, const UpdateF& aUpdateF = nullptr) noexcept;
 	void removeAutoSearch(AutoSearchPtr& a) noexcept;
 	bool searchItem(AutoSearchPtr& as, SearchType aType) noexcept;
 
 	void changeNumber(AutoSearchPtr as, bool increase) noexcept;
-	
+	void clearError(AutoSearchPtr& as) noexcept;
+
+	AutoSearchPtr getSearchByToken(ProfileToken aToken) const noexcept;
+	AutoSearchList getSearchItemList() const noexcept;
+
 	AutoSearchMap& getSearchItems() noexcept {
 		return searchItems.getItems(); 
 	};
@@ -87,7 +95,14 @@ public:
 	void onBundleError(const void* aSearch, const string& aError, const string& aBundleName, const HintedUser& aUser) noexcept;
 
 	AutoSearchGroups getGroups() { RLock l(cs);  return groups; }
-	void setGroups(const AutoSearchGroups& newGroups) { WLock l(cs);  groups = newGroups; }
+	void setGroups(const AutoSearchGroups& newGroups) noexcept;
+
+	// The following return false if there is no such group (or if the new name is in use)
+	bool addGroup(const string& aName) noexcept;
+	bool renameGroup(const string& aName, const string& aNewName) noexcept;
+	bool removeGroup(const string& aName, bool aRemoveItems) noexcept;
+	bool moveGroup(const string& aName, bool aUp) noexcept;
+
 	void moveItemToGroup(AutoSearchPtr& as, const string& aGroupName);
 	bool hasGroup(const string& aGroup) { RLock l(cs);  return (find(groups.begin(), groups.end(), aGroup) != groups.end()); }
 	int getGroupIndex(const AutoSearchPtr& as);
@@ -118,18 +133,21 @@ private:
 
 	AutoSearchPtr loadItemFromXml(SimpleXML& aXml);
 	uint64_t lastSave = 0;
-	bool dirty = false;
-	time_t nextSearch = 0;
+	std::atomic<bool> dirty = false;
+	std::atomic<time_t> nextSearch = 0;
 
 	bool endOfListReached = false;
 
 	unordered_map<ProfileToken, SearchResultList> searchResults;
 	void pickNameMatch(AutoSearchPtr as) noexcept;
-	void downloadList(SearchResultList& sr, AutoSearchPtr& as, int64_t minWantedSize) noexcept;
-	void handleAction(const SearchResultPtr& sr, AutoSearchPtr& as) noexcept;
 
-	void updateStatus(AutoSearchPtr& as, bool setTabDirty) noexcept;
-	void clearError(AutoSearchPtr& as) noexcept;
+	// The properties of the item may be changed by other threads so a copy of them is used when handling the results
+	void downloadList(SearchResultList& sr, AutoSearchPtr& as, const AutoSearch& aInfo, int64_t minWantedSize) noexcept;
+	void handleAction(const SearchResultPtr& sr, AutoSearchPtr& as, const AutoSearch& aInfo) noexcept;
+
+	void setError(const AutoSearchPtr& as, const string& aError) noexcept;
+	void onGroupsChanged() noexcept;
+	void fireUpdated(const AutoSearchPtr& as, bool setTabDirty) noexcept;
 	void resetSearchTimes(uint64_t aTick, bool aRecalculate = true) noexcept;
 
 	/* Listeners */
@@ -149,7 +167,9 @@ private:
 
 	time_t toTimeT(uint64_t aValue, uint64_t currentTick = GET_TICK());
 
-	AutoSearchList matchResult(const SearchResultPtr& aResult) noexcept;
+	// Matching items with their file types
+	using MatchList = vector<pair<AutoSearchPtr, string>>;
+	MatchList matchResult(const SearchResultPtr& aResult) const noexcept;
 };
 }
 #endif

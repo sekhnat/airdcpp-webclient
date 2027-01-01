@@ -29,7 +29,15 @@ HttpDownload::HttpDownload(const string& address, CompletionF&& f, const HttpOpt
 }
 
 HttpDownload::~HttpDownload() {
+	if (c) {
+		c->removeListener(this);
+	}
+}
+
+// The connection deletes itself after it has finished
+void HttpDownload::releaseConnection() noexcept {
 	c->removeListener(this);
+	c = nullptr;
 }
 
 void HttpDownload::on(HttpConnectionListener::Data, HttpConnection*, const uint8_t* buf_, size_t len) noexcept {
@@ -39,12 +47,14 @@ void HttpDownload::on(HttpConnectionListener::Data, HttpConnection*, const uint8
 void HttpDownload::on(HttpConnectionListener::Failed, HttpConnection*, const string& status_) noexcept {
 	buf.clear();
 	status = status_;
+	releaseConnection();
 	f();
 }
 
 void HttpDownload::on(HttpConnectionListener::Complete, HttpConnection*, const string& status_) noexcept {
 	status = status_;
 	headers = c->getHeaders();
+	releaseConnection();
 	f();
 }
 

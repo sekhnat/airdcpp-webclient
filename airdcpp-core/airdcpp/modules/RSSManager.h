@@ -39,6 +39,8 @@
 
 #include <airdcpp/core/timer/TimerManager.h>
 
+#include <atomic>
+
 namespace dcpp {
 
 class RSS;
@@ -115,13 +117,17 @@ public:
 	IGETSET(int, token, Token, 0);
 	IGETSET(bool, dirty, Dirty, false);
 	IGETSET(bool, enable, Enable, true);
+	GETSET(string, lastError, LastError); // Error from the last update, empty if it succeeded
 
 	//bool operator==(const RSSPtr& rhs) const { return url == rhs->getUrl(); }
 
 	unordered_map<string, RSSDataPtr>& getFeedData() { return rssData; }
 	vector<RSSFilter>& getRssFilterList() { return rssFilterList; }
 
+	// Used only by the task thread of the manager
 	unique_ptr<HttpDownload> rssDownload;
+	uint64_t downloadStarted = 0;
+
 	vector<RSSFilter> rssFilterList;
 
 	bool allowUpdate() {
@@ -139,7 +145,7 @@ public:
 	RSSData(const RSSData&) = delete;
 	RSSData& operator=(const RSSData&) = delete;
 	RSSData(const string& aTitle, const string& aLink, const string& aPubDate, const RSSPtr& aFeed, time_t aDateAdded = GET_TIME()) noexcept :
-		title(aTitle), link(aLink), pubDate(aPubDate), feed(aFeed), dateAdded(aDateAdded)  {
+		title(aTitle), link(aLink), pubDate(aPubDate), feed(aFeed), dateAdded(aDateAdded), lastSeen(aDateAdded), pubTime(parseDate(aPubDate))  {
 	}
 	~RSSData() noexcept { };
 	
@@ -147,7 +153,17 @@ public:
 	GETSET(string, link, Link);
 	GETSET(string, pubDate, PubDate);
 	GETSET(RSSPtr, feed, Feed);
-	GETSET(time_t, dateAdded, DateAdded); //For prune old entries in database...
+	GETSET(time_t, dateAdded, DateAdded);
+	GETSET(time_t, lastSeen, LastSeen); // When the entry was last in the feed, for removing the old ones
+	GETSET(time_t, pubTime, PubTime); // Parsed publishing date, 0 if it's missing or in an unknown format
+
+	int getToken() const noexcept { return token; }
+
+	// Supports the date formats of RSS (RFC 822) and Atom (ISO 8601) feeds, returns 0 for invalid dates
+	static time_t parseDate(const string& aDate) noexcept;
+private:
+	inline static std::atomic<int> tokenCounter = 1;
+	const int token = tokenCounter++;
 
 };
 
@@ -198,6 +214,12 @@ public:
 		return rssList;
 	}
 
+	vector<RSSPtr> getFeeds() const noexcept;
+	vector<RSSDataPtr> getFeedEntries(const RSSPtr& aFeed) const noexcept;
+
+	// Entries with the exact title from all feeds
+	vector<RSSDataPtr> getEntriesByTitle(const string& aTitle) const noexcept;
+
 	void downloadFeed(const RSSPtr& aFeed, bool verbose = false) noexcept;
 
 	void updateFeedItem(RSSPtr& aFeed, const string& aUrl, const string& aName, int aUpdateInterval, bool aEnable) noexcept;
@@ -213,6 +235,9 @@ public:
 	void loadFilters(SimpleXML& aXml, vector<RSSFilter>& aList);
 	void saveFilters(SimpleXML& aXml, const vector<RSSFilter>& aList);
 
+	// Update the filters using the auto search group, an empty new name removes it from them
+	void renameAutoSearchGroup(const string& aName, const string& aNewName) noexcept;
+
 private:
 	static void log(const string& aMsg, LogMessage::Severity aSeverity) noexcept;
 
@@ -224,13 +249,17 @@ private:
 	RSSPtr getUpdateItem() const noexcept;
 	
 	void matchFilters(const RSSPtr& aFeed, const RSSDataPtr& aData);
+	bool matchRemoveFilters(const RSSPtr& aFeed, const string& aTitle) const noexcept;
 	bool addAutoSearchItem(const RSSFilter& aFilter, const RSSDataPtr& aData) noexcept;
 
 	vector<RSSPtr> rssList;
 
-	void parseRSSFeed(SimpleXML& xml, RSSPtr& aFeed);
-	void parseAtomFeed(SimpleXML& xml, RSSPtr& aFeed);
-	void addData(const string& aTitle, const string& aLink, const string& aDate, RSSPtr& aFeed);
+	void parseRSSFeed(SimpleXML& xml, const RSSPtr& aFeed);
+	void parseAtomFeed(SimpleXML& xml, const RSSPtr& aFeed);
+	void addData(const string& aTitle, const string& aLink, const string& aDate, const RSSPtr& aFeed);
+
+	// Remove entries that haven't been in the feed for a while
+	void removeOldData(const RSSPtr& aFeed) noexcept;
 
 	//trim title, return true if new data.
 	bool checkTitle(const RSSPtr& aFeed, string& aTitle);
@@ -239,7 +268,7 @@ private:
 
 	DispatcherQueue tasks;
 
-	void downloadComplete(const string& aUrl);
+	void downloadComplete(const RSSPtr& aFeed) noexcept;
 	// TimerManagerListener
 	void on(TimerManagerListener::Second, uint64_t tick) noexcept;
 

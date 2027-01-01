@@ -34,12 +34,14 @@ public:
 	typedef X<2> ItemUpdated;
 	typedef X<3> SearchForeground;
 	typedef X<4> ItemSearched;
+	typedef X<5> GroupsUpdated;
 
 	virtual void on(ItemRemoved, const AutoSearchPtr&) noexcept { }
 	virtual void on(ItemAdded, const AutoSearchPtr&) noexcept { }
 	virtual void on(ItemUpdated, const AutoSearchPtr&, bool) noexcept { }
 	virtual void on(SearchForeground, const AutoSearchPtr&, const string& /*searchString*/) noexcept {}
 	virtual void on(ItemSearched, const AutoSearchPtr&, const string& /*aMsg*/) noexcept {}
+	virtual void on(GroupsUpdated) noexcept {}
 };
 
 } // namespace dcpp

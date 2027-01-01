@@ -29,7 +29,7 @@ using std::string;
 struct HttpDownload : private HttpConnectionListener {
 	HttpDownload(const HttpDownload&) = delete;
 	HttpDownload& operator=(const HttpDownload&) = delete;
-	HttpConnection* c;
+	HttpConnection* c; // null after the download has finished
 	string buf;
 	string status;
 	StringMap headers;
@@ -43,6 +43,8 @@ struct HttpDownload : private HttpConnectionListener {
 	void on(HttpConnectionListener::Data, HttpConnection*, const uint8_t* buf_, size_t len) noexcept override;
 	void on(HttpConnectionListener::Failed, HttpConnection*, const string& status_) noexcept override;
 	void on(HttpConnectionListener::Complete, HttpConnection*, const string& status_) noexcept override;
+private:
+	void releaseConnection() noexcept;
 };
 
 } // namespace dcpp

@@ -63,10 +63,7 @@ public:
 		}
 	}
 
-	static void waitShutdown() noexcept {
-		while(sockets > 0)
-			Thread::sleep(100);
-	}
+	static void waitShutdown() noexcept;
 
 	using SocketAcceptFloodF = std::function<bool (const string &)>;
 	void accept(const Socket& srv, bool aSecure, bool aAllowUntrusted, const SocketAcceptFloodF& aFloodCheckF);
@@ -182,6 +179,10 @@ private:
 
 	void fail(const string& aError);
 	static atomic<long> sockets;
+
+	// Connected sockets are closed after the normal shutdown has taken this long (ms)
+	static constexpr uint64_t SHUTDOWN_TIMEOUT = 5000;
+	static atomic<bool> aborting;
 
 	bool checkEvents();
 	void checkSocket();

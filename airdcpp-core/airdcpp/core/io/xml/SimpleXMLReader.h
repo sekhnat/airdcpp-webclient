@@ -223,6 +223,8 @@ private:
 	bool content();
 
 	bool entref(std::string& d);
+	// Adds the character from a numeric reference (without the # character)
+	void appendCharRef(std::string& d, const std::string& aRef) const;
 
 	bool process();
 	bool spaceOrError(const char* error);

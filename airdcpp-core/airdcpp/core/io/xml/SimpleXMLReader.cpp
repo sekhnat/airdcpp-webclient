@@ -451,6 +451,34 @@ bool SimpleXMLReader::cdata() {
 	return true;
 }
 
+// Content with other encodings is converted after parsing it, only ASCII characters can be added there
+static void appendCodePoint(string& d, unsigned long aCode, bool aIsUtf8) {
+	const auto valid = (aCode >= 0x20 || aCode == 0x9 || aCode == 0xA || aCode == 0xD) && aCode <= 0x10FFFF && (aCode < 0xD800 || aCode > 0xDFFF);
+	if (!valid || (aCode >= 0x80 && !aIsUtf8)) {
+		d += '_';
+	} else if (aCode < 0x80) {
+		d += static_cast<char>(aCode);
+	} else if (aCode < 0x800) {
+		d += static_cast<char>(0xC0 | (aCode >> 6));
+		d += static_cast<char>(0x80 | (aCode & 0x3F));
+	} else if (aCode < 0x10000) {
+		d += static_cast<char>(0xE0 | (aCode >> 12));
+		d += static_cast<char>(0x80 | ((aCode >> 6) & 0x3F));
+		d += static_cast<char>(0x80 | (aCode & 0x3F));
+	} else {
+		d += static_cast<char>(0xF0 | (aCode >> 18));
+		d += static_cast<char>(0x80 | ((aCode >> 12) & 0x3F));
+		d += static_cast<char>(0x80 | ((aCode >> 6) & 0x3F));
+		d += static_cast<char>(0x80 | (aCode & 0x3F));
+	}
+}
+
+void SimpleXMLReader::appendCharRef(string& d, const string& aRef) const {
+	const auto isHex = aRef[0] == 'x';
+	const auto code = strtoul(aRef.c_str() + (isHex ? 1 : 0), nullptr, isHex ? 16 : 10);
+	appendCodePoint(d, code, encoding.empty() || compare(encoding, Text::utf8) == 0);
+}
+
 bool SimpleXMLReader::entref(string& d) {
 	if(d.size() > MAX_VALUE_SIZE) {
 		error("Buffer overflow");
@@ -479,7 +507,7 @@ bool SimpleXMLReader::entref(string& d) {
 			return true;
 
 		} else if(charAt(1) == '#') {
-			// Accept any XML charref that's syntactically well-formed and emit a placeholder
+			// Accept any XML charref that's syntactically well-formed (a placeholder is used for invalid characters)
 			string::size_type n, nend = bufSize();
 			if(charAt(2) == 'x') {
 				// At least one hex digit
@@ -511,7 +539,12 @@ bool SimpleXMLReader::entref(string& d) {
 			}
 
 			if(charAt(n) == ';') {
-				d.append(1, '_');
+				string ref;
+				for (string::size_type i = 2; i < n; ++i) {
+					ref += static_cast<char>(charAt(i));
+				}
+
+				appendCharRef(d, ref);
 				advancePos(n + 1);
 				return true;
 			}

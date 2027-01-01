@@ -30,12 +30,13 @@
 #include <airdcpp/search/SearchTypes.h>
 #include <airdcpp/hub/ClientManager.h>
 
-#include <airdcpp/core/classes/ScopedFunctor.h>
 #include <airdcpp/core/io/xml/SimpleXML.h>
 #include <airdcpp/core/io/xml/SimpleXMLReader.h>
 #include <airdcpp/core/io/stream/Streams.h>
 
 #include <boost/algorithm/string/trim.hpp>
+#include <boost/date_time/posix_time/posix_time.hpp>
+#include <boost/regex.hpp>
 
 namespace dcpp {
 
@@ -44,6 +45,16 @@ namespace dcpp {
 #define DATABASE_DIR AppUtil::getPath(CONFIG_DIR) + "RSS" PATH_SEPARATOR_STR
 #define DATABASE_VERSION "1"
 
+// Entries are removed when they haven't been in the feed for this time (the filters would handle them as new ones if they were removed earlier)
+#define ENTRY_RETENTION_SECONDS (3 * 24 * 60 * 60)
+
+// Unfinished downloads are replaced after this time
+#define DOWNLOAD_TIMEOUT_TICKS (10 * 60 * 1000)
+
+static string getDatabasePath(const RSSPtr& aFeed) noexcept {
+	return DATABASE_DIR + "RSSDataBase" + Util::toString(aFeed->getToken()) + ".xml";
+}
+
 RSSManager::RSSManager() : tasks(true) {
 	File::ensureDirectory(DATABASE_DIR);
 }
@@ -51,6 +62,20 @@ RSSManager::RSSManager() : tasks(true) {
 RSSManager::~RSSManager()
 {
 	TimerManager::getInstance()->removeListener(this);
+
+	// Downloads are handled only in the task thread
+	Semaphore s;
+	tasks.addTask([&] {
+		Lock l(cs);
+		for (const auto& feed : rssList) {
+			feed->rssDownload.reset();
+			feed->getFeedData().clear(); // The entries have a reference to the feed
+		}
+
+		s.signal();
+	});
+
+	s.wait();
 }
 
 void RSSManager::clearRSSData(const RSSPtr& aFeed) noexcept {
@@ -92,7 +117,100 @@ RSSPtr RSSManager::getFeedByToken(int aToken) const noexcept {
 }
 
 
-void RSSManager::parseAtomFeed(SimpleXML& xml, RSSPtr& aFeed) {
+vector<RSSPtr> RSSManager::getFeeds() const noexcept {
+	Lock l(cs);
+	return rssList;
+}
+
+vector<RSSDataPtr> RSSManager::getFeedEntries(const RSSPtr& aFeed) const noexcept {
+	vector<RSSDataPtr> ret;
+
+	Lock l(cs);
+	ranges::copy(aFeed->getFeedData() | views::values, back_inserter(ret));
+	return ret;
+}
+
+vector<RSSDataPtr> RSSManager::getEntriesByTitle(const string& aTitle) const noexcept {
+	vector<RSSDataPtr> ret;
+
+	Lock l(cs);
+	for (const auto& feed : rssList) {
+		if (auto i = feed->getFeedData().find(aTitle); i != feed->getFeedData().end()) {
+			ret.push_back(i->second);
+		}
+	}
+
+	return ret;
+}
+
+time_t RSSData::parseDate(const string& aDate) noexcept {
+	// Wed, 02 Oct 2002 13:00:00 +0200
+	static const boost::regex rssReg(R"(^\s*(?:[a-z]+,?\s+)?(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4}|\d{2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([a-z]{1,5}|[+-]\d{4})?\s*$)", boost::regex::icase);
+
+	// 2003-12-13T18:30:02.25+01:00
+	static const boost::regex atomReg(R"(^\s*(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?\s*$)", boost::regex::icase);
+
+	static const string months = "janfebmaraprmayjunjulaugsepoctnovdec";
+	static const map<string, int> zoneHours = {
+		{ "est", -5 }, { "edt", -4 }, { "cst", -6 }, { "cdt", -5 }, { "mst", -7 }, { "mdt", -6 }, { "pst", -8 }, { "pdt", -7 }
+	};
+
+	try {
+		const auto toInt = [](const auto& aMatch) { return aMatch.matched ? Util::toInt(aMatch.str()) : 0; };
+
+		boost::smatch m;
+		int year, month, day;
+		if (boost::regex_match(aDate, m, rssReg)) {
+			const auto monthPos = months.find(Text::toLower(m[2].str()));
+			if (monthPos == string::npos || monthPos % 3 != 0) {
+				return 0;
+			}
+
+			day = toInt(m[1]);
+			month = static_cast<int>(monthPos / 3) + 1;
+			year = toInt(m[3]);
+			if (year < 100) {
+				year += year < 70 ? 2000 : 1900;
+			}
+		} else if (boost::regex_match(aDate, m, atomReg)) {
+			year = toInt(m[1]);
+			month = toInt(m[2]);
+			day = toInt(m[3]);
+		} else {
+			return 0;
+		}
+
+		const auto hour = toInt(m[4]), minute = toInt(m[5]), second = toInt(m[6]);
+		if (hour > 23 || minute > 59 || second > 60) {
+			return 0;
+		}
+
+		// Time zone
+		auto offsetMinutes = 0;
+		const auto zone = Text::toLower(m[7].str());
+		if (!zone.empty() && (zone[0] == '+' || zone[0] == '-')) {
+			offsetMinutes = Util::toInt(zone.substr(1, 2)) * 60 + Util::toInt(zone.substr(zone.length() - 2));
+			if (zone[0] == '-') {
+				offsetMinutes = -offsetMinutes;
+			}
+		} else if (auto i = zoneHours.find(zone); i != zoneHours.end()) {
+			offsetMinutes = i->second * 60;
+		}
+
+		// Throws if the date is invalid
+		using namespace boost::posix_time;
+		const auto time = ptime(
+			boost::gregorian::date(static_cast<unsigned short>(year), static_cast<unsigned short>(month), static_cast<unsigned short>(day)),
+			hours(hour) + minutes(minute - offsetMinutes) + seconds(second)
+		);
+
+		return to_time_t(time);
+	} catch (const std::exception&) {
+		return 0;
+	}
+}
+
+void RSSManager::parseAtomFeed(SimpleXML& xml, const RSSPtr& aFeed) {
 	xml.stepIn();
 		while (xml.findChild("entry")) {
 			xml.stepIn();
@@ -123,7 +241,7 @@ void RSSManager::parseAtomFeed(SimpleXML& xml, RSSPtr& aFeed) {
 	xml.stepOut();
 }
 
-void RSSManager::parseRSSFeed(SimpleXML& xml, RSSPtr& aFeed) {
+void RSSManager::parseRSSFeed(SimpleXML& xml, const RSSPtr& aFeed) {
 	xml.stepIn();
 	if (xml.findChild("channel")) {
 		xml.stepIn();
@@ -162,33 +280,57 @@ void RSSManager::parseRSSFeed(SimpleXML& xml, RSSPtr& aFeed) {
 	xml.stepOut();
 }
 
-void RSSManager::downloadComplete(const string& aUrl) {
-	auto feed = getFeedByUrl(aUrl);
-	if (!feed)
-		return;
-
-	ScopedFunctor([&] { feed->rssDownload.reset(); });
-
-	if (feed->rssDownload->buf.empty()) {
-		log(feed->rssDownload->status, LogMessage::SEV_ERROR);
+void RSSManager::downloadComplete(const RSSPtr& aFeed) noexcept {
+	auto download = std::move(aFeed->rssDownload);
+	if (!download || getFeedByToken(aFeed->getToken()) != aFeed) {
+		// Removed
 		return;
 	}
 
-	try {
-		SimpleXML xml;
-		xml.fromXML(feed->rssDownload->buf);
-		if(xml.findChild("rss")) {
-			parseRSSFeed(xml, feed);
+	string error;
+	if (download->buf.empty()) {
+		error = download->status;
+	} else {
+		try {
+			SimpleXML xml;
+			xml.fromXML(download->buf);
+
+			auto supported = false;
+			if(xml.findChild("rss")) {
+				supported = true;
+				parseRSSFeed(xml, aFeed);
+			}
+			xml.resetCurrentChild();
+			if (xml.findChild("feed")) {
+				supported = true;
+				parseAtomFeed(xml, aFeed);
+			}
+
+			if (supported) {
+				removeOldData(aFeed);
+			} else {
+				error = "RSS or Atom feed was not found";
+			}
+		} catch(const Exception& e) {
+			error = e.getError();
 		}
-		xml.resetCurrentChild();
-		if (xml.findChild("feed")) {
-			parseAtomFeed(xml, feed);
+
+		if (!error.empty()) {
+			Lock l(cs);
+			error = STRING_F(ERROR_UPDATING_FEED, aFeed->getUrl()) + " : " + error;
 		}
-	} catch(const Exception& e) {
-		log(STRING_F(ERROR_UPDATING_FEED, aUrl) + " : " + e.getError().c_str(), LogMessage::SEV_ERROR);
 	}
 
-	fire(RSSManagerListener::RSSFeedUpdated(), feed);
+	if (!error.empty()) {
+		log(error, LogMessage::SEV_ERROR);
+	}
+
+	{
+		Lock l(cs);
+		aFeed->setLastError(error);
+	}
+
+	fire(RSSManagerListener::RSSFeedUpdated(), aFeed);
 }
 
 
@@ -201,54 +343,104 @@ bool RSSManager::checkTitle(const RSSPtr& aFeed, string& aTitle) {
 		return false;
 	boost::algorithm::trim_if(aTitle, boost::is_space() || boost::is_any_of("\r\n"));
 	Lock l(cs);
-	return aFeed->getFeedData().find(aTitle) == aFeed->getFeedData().end();
+	auto i = aFeed->getFeedData().find(aTitle);
+	if (i == aFeed->getFeedData().end()) {
+		return true;
+	}
+
+	i->second->setLastSeen(GET_TIME());
+	aFeed->setDirty(true);
+	return false;
 }
 
-void RSSManager::addData(const string& aTitle, const string& aLink, const string& aDate, RSSPtr& aFeed) {
+void RSSManager::removeOldData(const RSSPtr& aFeed) noexcept {
+	vector<RSSDataPtr> removed;
+
+	{
+		Lock l(cs);
+		auto& entries = aFeed->getFeedData();
+		for (const auto& data : entries | views::values) {
+			if (data->getLastSeen() + ENTRY_RETENTION_SECONDS < GET_TIME()) {
+				removed.push_back(data);
+			}
+		}
+
+		for (const auto& data : removed) {
+			entries.erase(data->getTitle());
+			aFeed->setDirty(true);
+		}
+	}
+
+	for (const auto& data : removed) {
+		fire(RSSManagerListener::RSSDataRemoved(), data);
+	}
+}
+
+void RSSManager::addData(const string& aTitle, const string& aLink, const string& aDate, const RSSPtr& aFeed) {
+	if (matchRemoveFilters(aFeed, aTitle)) {
+		return;
+	}
+
 	auto data = make_shared<RSSData>(aTitle, aLink, aDate, aFeed);
 	{
 		Lock l(cs);
 		aFeed->getFeedData().emplace(data->getTitle(), data);
+		aFeed->setDirty(true);
 	}
-	aFeed->setDirty(true);
+
 	fire(RSSManagerListener::RSSDataAdded(), data);
-	
-	Lock l(cs);
 	matchFilters(aFeed, data);
 }
 
 void RSSManager::matchFilters(const RSSPtr& aFeed) {
 	if (aFeed) {
-		Lock l(cs);
-		ranges::for_each(aFeed->getFeedData() | views::values, [&](const RSSDataPtr& data) { matchFilters(aFeed, data); });
+		vector<RSSDataPtr> entries;
+		{
+			Lock l(cs);
+			ranges::copy(aFeed->getFeedData() | views::values, back_inserter(entries));
+		}
+
+		ranges::for_each(entries, [&](const RSSDataPtr& data) { matchFilters(aFeed, data); });
 	}
+}
+
+bool RSSManager::matchRemoveFilters(const RSSPtr& aFeed, const string& aTitle) const noexcept {
+	Lock l(cs);
+	return ranges::any_of(aFeed->getRssFilterList(), [&](const RSSFilter& aFilter) {
+		return aFilter.getFilterAction() == RSSFilter::REMOVE && aFilter.match(aTitle);
+	});
 }
 
 void RSSManager::matchFilters(const RSSPtr& aFeed, const RSSDataPtr& aData) {
 	
 	//Match remove filters first, so it works kind of as a skiplist also
-	bool remove = find_if(aFeed->getRssFilterList().begin(), aFeed->getRssFilterList().end(), [&](const RSSFilter& a)
-		{ return a.getFilterAction() == RSSFilter::REMOVE && a.match(aData->getTitle()); }) != aFeed->getRssFilterList().end();
-
-	if (remove) {
-		tasks.addTask([=] { removeFeedData(aFeed, aData); });
+	if (matchRemoveFilters(aFeed, aData->getTitle())) {
+		tasks.addTask([=, this] { removeFeedData(aFeed, aData); });
 		return;
 	}
 
-	for (auto& aF : aFeed->getRssFilterList()) {
-		if (aF.match(aData->getTitle())) {
-			if (aF.skipDupes) {
-				if (ShareManager::getInstance()->getAdcDirectoryDupe(aData->getTitle(), 0) != DUPE_NONE)
-					break; //Need to match other filters?
-				if (QueueManager::getInstance()->getAdcDirectoryDupe(aData->getTitle(), 0) != DUPE_NONE)
-					break; //Need to match other filters?
-			}
-			if (aF.getFilterAction() == RSSFilter::DOWNLOAD || aF.getFilterAction() == RSSFilter::ADD_AUTOSEARCH) {
-				addAutoSearchItem(aF, aData);
-			} 
-			break; //One match is enough
+	optional<RSSFilter> filter;
+	{
+		Lock l(cs);
+		const auto& filters = aFeed->getRssFilterList();
+		auto i = ranges::find_if(filters, [&](const RSSFilter& aFilter) { return aFilter.match(aData->getTitle()); });
+		if (i == filters.end()) {
+			return;
 		}
+
+		//One match is enough
+		filter = *i;
 	}
+
+	// The lock must not be held here as the other managers and the listeners have their own ones
+	if (filter->skipDupes) {
+		if (ShareManager::getInstance()->getAdcDirectoryDupe(aData->getTitle(), 0) != DUPE_NONE)
+			return;
+		if (QueueManager::getInstance()->getAdcDirectoryDupe(aData->getTitle(), 0) != DUPE_NONE)
+			return;
+	}
+
+	addAutoSearchItem(*filter, aData);
 }
 
 bool RSSManager::addAutoSearchItem(const RSSFilter& aFilter, const RSSDataPtr& aData) noexcept {
@@ -306,42 +498,82 @@ void RSSManager::updateFilterList(const RSSPtr& aFeed, vector<RSSFilter>& aNewLi
 }
 
 void RSSManager::enableFeedUpdate(const RSSPtr& aFeed, bool enable) noexcept {
-	Lock l(cs);
-	aFeed->setEnable(enable);
+	{
+		Lock l(cs);
+		aFeed->setEnable(enable);
+	}
+
 	fire(RSSManagerListener::RSSFeedChanged(), aFeed);
 }
 
 void RSSManager::removeFeedItem(const RSSPtr& aFeed) noexcept {
-	Lock l(cs);
-	//Delete database file?
-	auto [first, last] = ranges::remove_if(rssList, [aFeed](const RSSPtr& a) { return aFeed->getToken() == a->getToken(); });
-	rssList.erase(first, last);
+	{
+		Lock l(cs);
+		auto [first, last] = ranges::remove_if(rssList, [aFeed](const RSSPtr& a) { return aFeed->getToken() == a->getToken(); });
+		rssList.erase(first, last);
+	}
+
 	fire(RSSManagerListener::RSSFeedRemoved(), aFeed);
+
+	// The entries have a reference to the feed
+	Lock l(cs);
+	aFeed->getFeedData().clear();
+	File::deleteFile(getDatabasePath(aFeed));
+}
+
+void RSSManager::renameAutoSearchGroup(const string& aName, const string& aNewName) noexcept {
+	Lock l(cs);
+	for (const auto& feed : rssList) {
+		for (auto& filter : feed->getRssFilterList()) {
+			if (filter.getAutosearchGroup() == aName) {
+				filter.setAutosearchGroup(aNewName);
+			}
+		}
+	}
 }
 
 void RSSManager::removeFeedData(const RSSPtr& aFeed, const RSSDataPtr& aData) {
+	{
+		Lock l(cs);
+		if (!aFeed->getFeedData().erase(aData->getTitle())) {
+			return;
+		}
+
+		aFeed->setDirty(true);
+	}
+
 	fire(RSSManagerListener::RSSDataRemoved(), aData);
-	Lock l(cs);
-	aFeed->getFeedData().erase(aData->getTitle());
-	aFeed->setDirty(true);
 }
 
 void RSSManager::downloadFeed(const RSSPtr& aFeed, bool verbose/*false*/) noexcept {
 	if (!aFeed)
 		return;
 
-	aFeed->setLastUpdate(GET_TIME());
+	tasks.addTask([=, this] {
+		if (aFeed->rssDownload && aFeed->downloadStarted + DOWNLOAD_TIMEOUT_TICKS > GET_TICK()) {
+			// Updating already
+			return;
+		}
 
-	tasks.addTask([=] {
-		aFeed->rssDownload.reset(new HttpDownload(aFeed->getUrl(),
-			[this, aFeed] { downloadComplete(aFeed->getUrl()); }));
+		string url;
+		{
+			Lock l(cs);
+			url = aFeed->getUrl();
+		}
 
 		if(verbose)
-			log(STRING(UPDATING) + " " + aFeed->getUrl(), LogMessage::SEV_INFO);
+			log(STRING(UPDATING) + " " + url, LogMessage::SEV_INFO);
+
+		// The circular reference keeps the feed until the download has finished, even if it's removed
+		aFeed->downloadStarted = GET_TICK();
+		aFeed->rssDownload = make_unique<HttpDownload>(url, [=, this] {
+			tasks.addTask([=, this] { downloadComplete(aFeed); });
+		});
 	});
 
 	//Lets resort the list to get a better chance for all other items to update and not end up updating the same one.
 	Lock l(cs);
+	aFeed->setLastUpdate(GET_TIME());
 	sort(rssList.begin(), rssList.end(), [](const RSSPtr& a, const RSSPtr& b) { return a->getLastUpdate() < b->getLastUpdate(); });
 }
 
@@ -355,16 +587,15 @@ RSSPtr RSSManager::getUpdateItem() const noexcept {
 
 
 void RSSManager::on(TimerManagerListener::Second, uint64_t aTick) noexcept {
+	Lock l(cs);
 	if (rssList.empty())
 		return;
 
 	if (nextUpdate < aTick) {
-		Lock l(cs);
 		downloadFeed(getUpdateItem());
 		nextUpdate = GET_TICK() + 1 * 60 * 1000; //Minute between item updates for now, TODO: handle intervals smartly :)
 	} else if ((lastXmlSave + 15000) < aTick) {
-		Lock l(cs);
-		for_each(rssList.begin(), rssList.end(), [&](RSSPtr r) { if (r->getDirty()) tasks.addTask([=] { savedatabase(r); }); });
+		for_each(rssList.begin(), rssList.end(), [&](RSSPtr r) { if (r->getDirty()) tasks.addTask([=, this] { savedatabase(r); }); });
 		lastXmlSave = aTick;
 	}
 }
@@ -389,9 +620,14 @@ public:
 			const string& link = getAttrib(attribs, "link", 1);
 			const string& pubdate = getAttrib(attribs, "pubdate", 2);
 			const string& dateadded = getAttrib(attribs, "dateadded", 3);
+			const string& lastseen = getAttrib(attribs, "lastseen", 4);
 
 			Lock l(RSSManager::getInstance()->getCS());
 			auto rd = make_shared<RSSData>(title, link, pubdate, aFeed, Util::toInt64(dateadded));
+			if (!lastseen.empty()) {
+				rd->setLastSeen(Util::toInt64(lastseen));
+			}
+
 			aFeed->getFeedData().emplace(rd->getTitle(), rd);
 		}
 	}
@@ -521,10 +757,15 @@ void RSSManager::saveFilters(SimpleXML& aXml, const vector<RSSFilter>& aList) {
 #define LITERAL(n) n, sizeof(n)-1
 
 void RSSManager::savedatabase(const RSSPtr& aFeed) {
-	
+	Lock l(cs);
+	if (ranges::find(rssList, aFeed) == rssList.end()) {
+		// Removed
+		return;
+	}
+
 	aFeed->setDirty(false);
 
-	string path = DATABASE_DIR + "RSSDataBase" + Util::toString(aFeed->getToken()) + ".xml";
+	string path = getDatabasePath(aFeed);
 	try {
 		{
 			string indent, tmp;
@@ -539,26 +780,24 @@ void RSSManager::savedatabase(const RSSPtr& aFeed) {
 			xmlFile.write(LITERAL("\">\r\n"));
 			indent += '\t';
 
-			Lock l(cs);
 			for (const auto& r : aFeed->getFeedData() | views::values) {
-				//Don't save more than 3 days old entries... Todo: setting?
-				if ((r->getDateAdded() + 3 * 24 * 60 * 60) > GET_TIME()) {
-					xmlFile.write(indent);
-					xmlFile.write(LITERAL("<item title=\""));
-					xmlFile.write(SimpleXML::escape(r->getTitle(), tmp, true));
+				xmlFile.write(indent);
+				xmlFile.write(LITERAL("<item title=\""));
+				xmlFile.write(SimpleXML::escape(r->getTitle(), tmp, true));
 
-					xmlFile.write(LITERAL("\" link=\""));
-					xmlFile.write(SimpleXML::escape(r->getLink(), tmp, true));
+				xmlFile.write(LITERAL("\" link=\""));
+				xmlFile.write(SimpleXML::escape(r->getLink(), tmp, true));
 
-					xmlFile.write(LITERAL("\" pubdate=\""));
-					xmlFile.write(SimpleXML::escape(r->getPubDate(), tmp, true));
+				xmlFile.write(LITERAL("\" pubdate=\""));
+				xmlFile.write(SimpleXML::escape(r->getPubDate(), tmp, true));
 
-					xmlFile.write(LITERAL("\" dateadded=\""));
-					xmlFile.write(SimpleXML::escape(Util::toString(r->getDateAdded()), tmp, true));
+				xmlFile.write(LITERAL("\" dateadded=\""));
+				xmlFile.write(SimpleXML::escape(Util::toString(r->getDateAdded()), tmp, true));
 
-					xmlFile.write(LITERAL("\"/>\r\n"));
+				xmlFile.write(LITERAL("\" lastseen=\""));
+				xmlFile.write(SimpleXML::escape(Util::toString(r->getLastSeen()), tmp, true));
 
-				}
+				xmlFile.write(LITERAL("\"/>\r\n"));
 			}
 			xmlFile.write(LITERAL("</Data>"));
 		}
