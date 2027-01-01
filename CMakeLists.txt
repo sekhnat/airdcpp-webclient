@@ -53,7 +53,7 @@ unset(INSTALL_RUNTIME_PATH CACHE)
 
 option (INSTALL_RUNTIME_PATH "Install rpath" ON)
 option (STRIP "Strip debugging symbols to a separate file" OFF)
-option (INSTALL_WEB_UI "Build and install the Web UI from the airdcpp-webui submodule" ON)
+option (INSTALL_WEB_UI "Build and install the Web UI from airdcpp-webui/" ON)
 option (BUILD_CORE_MODULES "Build optional core modules (auto search, RSS, ADL search...)" ON) # Overrides the default value of airdcpp-core
 option (WITH_ASAN "Enable address sanitizer" OFF) # With clang: http://clang.llvm.org/docs/AddressSanitizer.html
 

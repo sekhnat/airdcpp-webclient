@@ -1,0 +1,39 @@
+name: webui
+
+on:
+  push:
+    paths: ['airdcpp-webui/**', '.github/workflows/webui.yml']
+  pull_request:
+    paths: ['airdcpp-webui/**', '.github/workflows/webui.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: airdcpp-webui
+
+    strategy:
+      matrix:
+        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+        node-version: [22.x, 24.x]
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: airdcpp-webui/package-lock.json
+
+      # Setup
+      - run: npm ci
+      - run: npx playwright install --with-deps
+
+      # Run tests
+      - run: npx vitest --run --browser.headless
+
+      # Build
+      - run: npm run build

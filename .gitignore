@@ -42,3 +42,8 @@ buildroot/.ssh_config.user
 
 # Project files
 _*
+
+# Web UI (has its own ignore file)
+!/airdcpp-webui/package.json
+!/airdcpp-webui/package-lock.json
+!/airdcpp-webui/**/_*

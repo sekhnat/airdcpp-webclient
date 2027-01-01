@@ -42,7 +42,6 @@ jobs:
       with:
         fetch-depth: 0
         fetch-tags: true
-        submodules: true
 
     - name: Install dependencies on Linux
       if: ${{ runner.os == 'Linux' }}

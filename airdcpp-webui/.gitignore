@@ -4,6 +4,7 @@ npm-debug.log
 .idea
 /semantic/
 /dist
+/.vitest
 npm-debug.log*
 stats.html
 *.missing.json

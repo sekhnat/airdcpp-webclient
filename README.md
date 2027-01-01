@@ -8,7 +8,7 @@ The application uses [Advanced Direct Connect](https://en.wikipedia.org/wiki/Adv
 
 ### Key functionality
 
-- Responsive [web user interface](https://github.com/airdcpp-web/airdcpp-webui) written in [React.js](https://facebook.github.io/react/)
+- Responsive [web user interface](airdcpp-webui) written in [React.js](https://facebook.github.io/react/)
 - Share selected local directories with other users
 - Search for files shared by other users
 - Save files on disk or view them via the browser
@@ -28,6 +28,12 @@ AirDC++ Web Client wraps the following subprojects:
 * [AirDC++ Core](https://github.com/airdcpp/airdcpp-core)
 * [AirDC++ Web API](https://github.com/airdcpp/airdcpp-webapi)
 * [AirDC++ Web UI](https://github.com/airdcpp-web/airdcpp-webui)
+
+Their sources are included in this repository (`airdcpp-core`, `airdcpp-webapi` and `airdcpp-webui`) with [git subtree](https://github.com/git/git/blob/master/contrib/subtree/git-subtree.adoc). Example for getting the latest changes of the Web UI:
+
+```sh
+git subtree pull --prefix=airdcpp-webui --squash https://github.com/airdcpp-web/airdcpp-webui.git master
+```
 
 ## Resources
 

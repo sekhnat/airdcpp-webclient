@@ -113,7 +113,6 @@ FetchGit()
 
   git checkout ${BRANCH}
   git pull
-  git submodule update --init
   git fetch --prune --tags
 }
 
