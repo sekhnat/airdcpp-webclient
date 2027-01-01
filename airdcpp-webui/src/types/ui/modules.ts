@@ -14,6 +14,7 @@ export const enum Modules {
   TRANSFERS = 'transfers',
   UPLOAD_QUEUE = 'uploadQueue',
   SEARCH_SPY = 'searchSpy',
+  AUTO_SEARCH = 'autoSearch',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

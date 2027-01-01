@@ -103,6 +103,15 @@ export const SecondaryRoutes = [
     ),
   },
   {
+    title: 'Auto search',
+    path: '/auto-search',
+    icon: IconConstants.AUTO_SEARCH,
+    access: API.AccessEnum.AUTO_SEARCH_VIEW,
+    component: lazy(
+      () => import(/* webpackChunkName: "auto-search" */ '@/routes/AutoSearch'),
+    ),
+  },
+  {
     title: 'Search spy',
     path: '/search-spy',
     icon: IconConstants.SEARCH_SPY,

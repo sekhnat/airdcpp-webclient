@@ -152,6 +152,15 @@ const AccessCaptions: { [key in string]: CaptionEntry } = {
     title: 'Hub commands',
     action: PermissionAction.EDIT,
   },
+
+  AUTO_SEARCH_VIEW: {
+    title: 'Auto search',
+    action: PermissionAction.VIEW,
+  },
+  AUTO_SEARCH_EDIT: {
+    title: 'Auto search',
+    action: PermissionAction.EDIT,
+  },
 };
 
 const reducePermissionToOption = (

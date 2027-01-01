@@ -108,6 +108,21 @@ export const openMenu = async (
   await waitMenuOpen(renderResult);
 };
 
+// Normal dropdowns (the ones that aren't in tables) are initialized only after rendering them
+export const waitDropdownInitialized = async (
+  triggerCaption: string,
+  { findByRole }: BaseRenderResult,
+) => {
+  const button = await findByRole('button', { name: triggerCaption });
+  await waitFor(() => {
+    const menu =
+      button.querySelector('.menu') ?? button.parentElement!.querySelector('.menu');
+    expect(menu).toHaveAttribute('tabindex');
+  });
+
+  return button;
+};
+
 export const waitMenuClosed = async ({ queryByRole }: BaseRenderResult) => {
   await waitFor(() => expect(queryByRole('menu')).not.toBeInTheDocument());
 };

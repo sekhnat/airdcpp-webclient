@@ -1,4 +1,5 @@
 import { FilelistAPIActions } from '@/actions/store/FilelistActions';
+import { openAutoSearchDialog } from '@/actions/ui/auto-search';
 import IconConstants from '@/constants/IconConstants';
 
 import * as API from '@/types/api';
@@ -33,12 +34,31 @@ export const SearchBrowseContentAction = {
   handler: handleBrowseContent,
 };
 
+const handleAddAutoSearch: Handler = ({ itemData: { name, type }, location, navigate }) =>
+  openAutoSearchDialog(
+    {
+      search_string: name,
+      file_type: { id: type.id, str: '' },
+    },
+    location,
+    navigate,
+  );
+
+export const SearchAddAutoSearchAction = {
+  id: 'addAutoSearch',
+  displayName: 'Add to auto search',
+  access: API.AccessEnum.AUTO_SEARCH_EDIT,
+  icon: IconConstants.AUTO_SEARCH,
+  handler: handleAddAutoSearch,
+};
+
 const GroupedSearchResultActions: UI.ActionListType<
   API.GroupedSearchResult,
   API.SearchInstance
 > = {
   result: SearchResultDetailsAction,
   browseContent: SearchBrowseContentAction,
+  addAutoSearch: SearchAddAutoSearchAction,
 };
 
 export const SearchActionModule = {

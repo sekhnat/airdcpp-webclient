@@ -1,0 +1,19 @@
+/* The fields are kept in the form so that their values won't be lost */
+.auto-search.modal .simple fieldset fieldset ~ fieldset {
+  display: none;
+}
+
+.cell.last-error {
+  color: #db2828;
+}
+
+.auto-search-next {
+  display: inline-block;
+  margin-left: 10px;
+}
+
+@media only screen and (max-width: 700px) {
+  .auto-search-next {
+    display: none;
+  }
+}

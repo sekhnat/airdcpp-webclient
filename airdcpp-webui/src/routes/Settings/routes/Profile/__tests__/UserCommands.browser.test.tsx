@@ -6,7 +6,11 @@ import * as UI from '@/types/ui';
 
 import UserCommandConstants from '@/constants/UserCommandConstants';
 import { setInputFieldValues, setupUserEvent } from '@/tests/helpers/test-form-helpers';
-import { clickMenuItem, openMenu } from '@/tests/helpers/test-menu-helpers';
+import {
+  clickMenuItem,
+  openMenu,
+  waitDropdownInitialized,
+} from '@/tests/helpers/test-menu-helpers';
 import {
   UserCommandListResponse,
   UserCommandRawResponse,
@@ -23,12 +27,7 @@ const openCommandMenu = async (
   name: string,
   renderResult: Parameters<typeof openMenu>[1],
 ) => {
-  // The dropdowns are initialized only after rendering them
-  const button = await renderResult.findByRole('button', { name });
-  await waitFor(() =>
-    expect(button.parentElement!.querySelector('.menu')).toHaveAttribute('tabindex'),
-  );
-
+  await waitDropdownInitialized(name, renderResult);
   await openMenu(name, renderResult);
 };
 

@@ -99,7 +99,8 @@
     },
     "actions": {
       "resultDetails": "Result details",
-      "browseContent": "Browse content"
+      "browseContent": "Browse content",
+      "addToAutoSearch": "Add to auto search"
     },
     "form": {
       "fileTypeName": "File type",
@@ -356,7 +357,8 @@
       "extraSlots": "Extra slots",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites",
-      "removeExtraSlot": "Remove extra slot"
+      "removeExtraSlot": "Remove extra slot",
+      "addToAutoSearch": "Add to auto search"
     },
     "units": {
       "b": "B",
@@ -761,7 +763,8 @@
       "histories": "Histories",
       "events": "Events",
       "appearance": "Appearance",
-      "hubCommands": "Hub commands"
+      "hubCommands": "Hub commands",
+      "autoSearch": "Auto search"
     },
     "advanced": "Advanced",
     "noUnsavedChanges": "No unsaved changes",
@@ -993,7 +996,8 @@
           "filelists": "Filelists",
           "viewedFiles": "Viewed files",
           "hubCommands": "Hub commands",
-          "send": "Send"
+          "send": "Send",
+          "autoSearch": "Auto search"
         },
         "addWebUser": "Add web user",
         "editUser": "Edit user",
@@ -1144,7 +1148,8 @@
     "more": "More...",
     "favoriteUsers": "Favorite users",
     "uploadQueue": "Upload queue",
-    "searchSpy": "Search spy"
+    "searchSpy": "Search spy",
+    "autoSearch": "Auto search"
   },
   "login": {
     "username": "Username",
@@ -1270,5 +1275,128 @@
     "clear": "Clear",
     "waitingForIncomingSearches": "Waiting for incoming searches",
     "searchesAreCollectedOnlyWhenThisPageIsOpen": "Searches are collected only when this page is open"
+  },
+  "autoSearch": {
+    "table": {
+      "displayName": "Name",
+      "enabled": "Enabled",
+      "status": "Status",
+      "fileType": "Type",
+      "lastSearch": "Last search",
+      "bundles": "Bundles",
+      "action": "Action",
+      "expireTime": "Expires",
+      "target": "Target directory",
+      "group": "Group",
+      "lastError": "Last error"
+    },
+    "actions": {
+      "addAutoSearch": "Add auto search",
+      "manageGroups": "Manage groups",
+      "searchNow": "Search now",
+      "showSearchResults": "Show search results",
+      "enable": "Enable",
+      "disable": "Disable",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "moveToGroup": "Move to group",
+      "noGroup": "No group",
+      "increaseNumber": "Increase number",
+      "decreaseNumber": "Decrease number",
+      "clearFinishedPaths": "Clear finished paths",
+      "clearError": "Clear error",
+      "remove": "Remove",
+      "addGroup": "Add group",
+      "rename": "Rename",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "prompts": {
+        "removeContent": "Are you sure that you want to remove the auto search {{item.display_name}}?",
+        "removeApprove": "Remove auto search",
+        "removeReject": "Don't remove",
+        "createGroupContent": "Enter a name for the group",
+        "createGroupApprove": "Add",
+        "createGroupPlaceholder": "Group name",
+        "renameGroupContent": "Enter a new name for the group {{item.id}}",
+        "renameGroupApprove": "Rename",
+        "renameGroupPlaceholder": "Group name",
+        "removeGroupContent": "Are you sure that you want to remove the group {{item.id}}?",
+        "removeGroupApprove": "Remove group",
+        "removeGroupReject": "Don't remove",
+        "removeGroupCheckbox": "Remove the auto searches in the group as well"
+      },
+      "notifications": {
+        "searchSuccess": "The item {{item.display_name}} was searched for"
+      }
+    },
+    "form": {
+      "generalName": "General",
+      "searchStringName": "Search string",
+      "searchStringHelp": "Each line is added as its own auto search",
+      "fileTypeName": "File type",
+      "actionName": "Action",
+      "actionHelp": "Reports are shown in the chat of the hub where the item was found",
+      "actionOptionDownload": "Download",
+      "actionOptionQueue": "Add to queue (paused)",
+      "actionOptionReport": "Report only",
+      "targetName": "Target directory",
+      "removeAfterHitName": "Remove after the first hit",
+      "expireDateName": "Expiry date",
+      "expireDateHelp": "Leave empty to search until the item is removed",
+      "groupName": "Group",
+      "matchingName": "Matching of results",
+      "matchMethodName": "Match type",
+      "matchMethodOptionPartial": "Plain text",
+      "matchMethodOptionExact": "Exact match",
+      "matchMethodOptionRegex": "Regular expression",
+      "matchMethodOptionWildcard": "Wildcards",
+      "matchPatternName": "Pattern",
+      "matchPatternHelp": "The search string is used if the pattern is empty",
+      "excludedName": "Excluded words",
+      "matchFullPathName": "Match the full path instead of the name",
+      "userPatternName": "Nick of the user",
+      "userPatternHelp": "You may use wildcards and separate multiple nicks with |",
+      "userExcludeName": "Ignore the matching users instead of accepting only them",
+      "checkQueuedName": "Don't download directories that are already in queue",
+      "checkSharedName": "Don't download directories that are already in share",
+      "timesName": "Search times",
+      "searchDaysName": "Days",
+      "searchDaysOption1": "Monday",
+      "searchDaysOption2": "Tuesday",
+      "searchDaysOption3": "Wednesday",
+      "searchDaysOption4": "Thursday",
+      "searchDaysOption5": "Friday",
+      "searchDaysOption6": "Saturday",
+      "searchDaysOption0": "Sunday",
+      "startTimeName": "Start time",
+      "endTimeName": "End time",
+      "numbersName": "Incrementing numbers and dates",
+      "useParamsName": "Use parameters in the search string and pattern",
+      "useParamsHelp": "%[inc] is replaced with the current number, which is increased after the download has finished. Dates can be added with %Y (year), %m (month) and %d (day).",
+      "currentNumberName": "Current number",
+      "maxNumberName": "Last number",
+      "maxNumberHelp": "The item will expire after this number has been downloaded (0 = no limit)",
+      "numberLengthName": "Minimum length of the number",
+      "numberLengthHelp": "Zeros are added in front of shorter numbers"
+    },
+    "addAutoSearch": "Add auto search",
+    "editAutoSearch": "Edit auto search",
+    "showAdvancedOptions": "Show advanced options",
+    "saveEvenIfTheSameSearchStringExistsAlready": "Save even if the same search string exists already",
+    "noGroup": "No group",
+    "autoSearchGroups": "Auto search groups",
+    "allGroups": "All groups",
+    "filterByGroup": "Filter by group",
+    "noHubsToSearchFrom": "No hubs to search from",
+    "theSearchQueueIsFull": "The search queue is full",
+    "never": "Never",
+    "download": "Download",
+    "addToQueuePaused": "Add to queue (paused)",
+    "reportOnly": "Report only",
+    "noAutoSearches": "No auto searches",
+    "itemsThatAreAddedHereAreSearchedForRegularlyAndDownloadedWhenTheyAreFound": "Items that are added here are searched for regularly and downloaded when they are found",
+    "autoSearchActions": "Auto search actions",
+    "actionsCaption": "Actions...",
+    "nextSearch": "Next search: {{time}}"
   }
 }

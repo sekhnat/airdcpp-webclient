@@ -53,6 +53,10 @@ export const translateActionName = (
   moduleData: UI.ActionModuleData,
   t: UI.TranslateF,
 ) => {
+  if (action.plainName) {
+    return action.displayName;
+  }
+
   return t(toActionI18nKey(action, moduleData.moduleId), action.displayName);
 };
 

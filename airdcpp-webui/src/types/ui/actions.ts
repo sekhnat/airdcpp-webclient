@@ -87,6 +87,8 @@ export interface ActionDefinition<
   checked?: (itemData: ItemDataT) => boolean;
   access?: API.AccessEnum;
   displayName: string;
+  // Don't translate the display name (e.g. names entered by the user)
+  plainName?: boolean;
   icon?: string;
 
   confirmation?:

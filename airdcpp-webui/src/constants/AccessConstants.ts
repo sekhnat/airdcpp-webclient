@@ -39,6 +39,9 @@ const AccessConstants = {
 
   USER_COMMANDS_SEND: 'user_commands_send',
   USER_COMMANDS_EDIT: 'user_commands_edit',
+
+  AUTO_SEARCH_VIEW: 'auto_search_view',
+  AUTO_SEARCH_EDIT: 'auto_search_edit',
 };
 
 export default AccessConstants;

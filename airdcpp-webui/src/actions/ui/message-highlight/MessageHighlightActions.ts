@@ -1,3 +1,4 @@
+import { openAutoSearchDialog } from '@/actions/ui/auto-search';
 import IconConstants from '@/constants/IconConstants';
 
 import * as API from '@/types/api';
@@ -48,8 +49,36 @@ export const MessageHighlightCopyAction = {
   },
 };
 
+// Release names
+const isTextHighlight: UI.ActionFilter<HighlightItemInfo> = ({ itemData }) =>
+  !itemData.magnet;
+
+const handleAddAutoSearch: UI.ActionHandler<HighlightItemInfo> = ({
+  itemData,
+  location,
+  navigate,
+}) =>
+  openAutoSearchDialog(
+    {
+      search_string: itemData.text,
+      file_type: { id: 'directory', str: '' },
+    },
+    location,
+    navigate,
+  );
+
+export const MessageHighlightAddAutoSearchAction = {
+  id: 'addAutoSearch',
+  access: API.AccessEnum.AUTO_SEARCH_EDIT,
+  displayName: 'Add to auto search',
+  icon: IconConstants.AUTO_SEARCH,
+  filter: isTextHighlight,
+  handler: handleAddAutoSearch,
+};
+
 const MessageHighlightActions: UI.ActionListType<HighlightItemInfo> = {
   search: MessageHighlightSearchAction,
+  addAutoSearch: MessageHighlightAddAutoSearchAction,
   copy: MessageHighlightCopyAction,
 };
 
