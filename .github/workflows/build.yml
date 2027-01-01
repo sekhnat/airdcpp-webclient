@@ -70,8 +70,8 @@ jobs:
       # Build your program with the given configuration
       run: cmake --build . -j2
 
-    - name: Test version selection
-      run: ctest --output-on-failure -R npm_version_selection
+    - name: Run tests
+      run: ctest --output-on-failure
 
 
     - name: Install

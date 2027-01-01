@@ -21,3 +21,11 @@ else()
 endif()
 
 add_test(NAME npm_version_selection COMMAND npm_version_test)
+
+# Requires the core library, not available when building only the focused tests
+if(TARGET airdcpp)
+  add_executable(dispatcher_queue_test DispatcherQueueTest.cpp)
+  target_link_libraries(dispatcher_queue_test PRIVATE airdcpp)
+  add_test(NAME dispatcher_queue COMMAND dispatcher_queue_test)
+  set_tests_properties(dispatcher_queue PROPERTIES TIMEOUT 60)
+endif()

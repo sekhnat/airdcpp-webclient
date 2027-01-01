@@ -34,3 +34,15 @@ errors, including keys that the old early return did not visit.
 
 These are selector tests; they do not exercise HTTP callbacks, translated log
 messages, downloading, or installation.
+
+# Dispatcher queue tests
+
+The `dispatcher_queue` CTest test checks that `DispatcherQueue` releases its tasks
+and the stop function, including when the stop function holds the last reference to
+the object that owns the queue (as with filelists). It requires the core library and
+is included only when building the whole project:
+
+```sh
+cmake --build build --target dispatcher_queue_test
+ctest --test-dir build --output-on-failure -R dispatcher_queue
+```
