@@ -31,6 +31,7 @@
 #include <api/FilelistApi.h>
 #include <api/FilelistRuleApi.h>
 #include <api/FilesystemApi.h>
+#include <api/FinishedUploadApi.h>
 #include <api/HashApi.h>
 #include <api/HistoryApi.h>
 #include <api/HubApi.h>
@@ -70,6 +71,7 @@ namespace webserver {
 #ifdef HAVE_CORE_MODULES
 		ADD_MODULE("auto_searches", AutoSearchApi);
 		ADD_MODULE("filelist_rules", FilelistRuleApi);
+		ADD_MODULE("finished_uploads", FinishedUploadApi);
 		ADD_MODULE("public_hubs", PublicHubApi);
 #endif
 		ADD_MODULE("connectivity", ConnectivityApi);
