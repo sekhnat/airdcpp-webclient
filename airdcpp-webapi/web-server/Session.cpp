@@ -36,6 +36,7 @@
 #include <api/MenuApi.h>
 #include <api/PrivateChatApi.h>
 #include <api/QueueApi.h>
+#include <api/RssApi.h>
 #include <api/SearchApi.h>
 #include <api/SessionApi.h>
 #include <api/SettingApi.h>
@@ -81,6 +82,9 @@ namespace webserver {
 		ADD_MODULE("menus", MenuApi);
 		ADD_MODULE("private_chat", PrivateChatApi);
 		ADD_MODULE("queue", QueueApi);
+#ifdef HAVE_CORE_MODULES
+		ADD_MODULE("rss", RssApi);
+#endif
 		ADD_MODULE("search", SearchApi);
 		ADD_MODULE("sessions", SessionApi);
 		ADD_MODULE("settings", SettingApi);

@@ -72,6 +72,9 @@ namespace webserver {
 
 		"auto_search_view",
 		"auto_search_edit",
+
+		"rss_view",
+		"rss_edit",
 	};
 
 	Access WebUser::stringToAccess(const string& aStr) noexcept {

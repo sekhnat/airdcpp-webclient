@@ -251,6 +251,27 @@ namespace {
 		clear();
 	}
 
+	void testDates() {
+		const std::vector<std::pair<std::string, time_t>> dates = {
+			{ "Wed, 02 Oct 2002 13:00:00 GMT", 1033563600 },
+			{ "Wed, 02 Oct 2002 15:00:00 +0200", 1033563600 },
+			{ "2 Oct 02 08:00 EST", 1033563600 },
+			{ "Wed, 02 October 2002 13:00:00 Z", 1033563600 },
+			{ "2002-10-02T13:00:00Z", 1033563600 },
+			{ "2002-10-02T09:30:00.123-03:30", 1033563600 },
+			{ "2002-10-02", 1033516800 },
+			{ "", 0 },
+			{ "yesterday", 0 },
+			{ "Wed, 32 Oct 2002 13:00:00 GMT", 0 },
+			{ "Wed, 02 Abc 2002 13:00:00 GMT", 0 },
+			{ "2002-13-02T13:00:00Z", 0 },
+		};
+
+		for (const auto& [text, time] : dates) {
+			require(RSSData::parseDate(text) == time, "Wrong time for date " + text + ": " + std::to_string(RSSData::parseDate(text)));
+		}
+	}
+
 	// Entries must be kept as long as the feed has them
 	void testFeedSave() {
 		const auto oldEntry = [](const RSSPtr& aFeed) {
@@ -326,6 +347,7 @@ int main() {
 		testGroups();
 		testSave();
 		testListeners();
+		testDates();
 		testFeedSave();
 		std::cout << "Auto search tests passed\n";
 	} catch (const std::exception& e) {

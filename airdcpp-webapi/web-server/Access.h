@@ -71,6 +71,9 @@ namespace webserver {
 		AUTO_SEARCH_VIEW,
 		AUTO_SEARCH_EDIT,
 
+		RSS_VIEW,
+		RSS_EDIT,
+
 		LAST,
 	};
 

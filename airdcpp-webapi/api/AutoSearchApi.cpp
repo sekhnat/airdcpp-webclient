@@ -273,6 +273,7 @@ namespace webserver {
 
 		if (AutoSearchManager::getInstance()->renameGroup(name, newName)) {
 			RSSManager::getInstance()->renameAutoSearchGroup(name, newName);
+			RSSManager::getInstance()->save();
 		}
 
 		return http::status::no_content;
@@ -293,6 +294,7 @@ namespace webserver {
 
 		if (AutoSearchManager::getInstance()->removeGroup(name, removeItems)) {
 			RSSManager::getInstance()->renameAutoSearchGroup(name, Util::emptyString);
+			RSSManager::getInstance()->save();
 		}
 
 		return http::status::no_content;
