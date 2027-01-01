@@ -40,9 +40,10 @@ export const clickButton = (caption: string, getByRole: RenderResult['getByRole'
 
 export const clickIconButton = async (
   caption: string,
-  { getByLabelText, userEvent }: RenderResult & { userEvent: UserEvent },
+  { findByLabelText, userEvent }: RenderResult & { userEvent: UserEvent },
 ) => {
-  const button = getByLabelText(caption);
+  // The button may still be loading
+  const button = await findByLabelText(caption);
   await userEvent.click(button);
 };
 
