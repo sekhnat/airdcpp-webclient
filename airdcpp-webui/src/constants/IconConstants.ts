@@ -40,6 +40,8 @@ export default {
   SEARCH: 'search',
   SEARCH_ALTERNATES: 'green zoom',
   FAVORITE: 'yellow star',
+  UNFAVORITE: 'star outline',
+  FAVORITE_USERS: 'yellow users',
   HUBS_PLAIN: 'sitemap',
   HUBS_COLORED: 'blue sitemap',
   QUEUE_PLAIN: 'arrow circle down',

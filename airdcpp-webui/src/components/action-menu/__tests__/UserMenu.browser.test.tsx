@@ -15,7 +15,10 @@ import {
 import { ActionMenu, UserMenu } from '@/components/action-menu';
 import { VIEW_FIXED_HEIGHT } from '@/tests/render/test-containers';
 import { MockUser1Response } from '@/tests/mocks/api/user';
+import FavoriteUserConstants from '@/constants/FavoriteUserConstants';
 import UserConstants from '@/constants/UserConstants';
+
+import * as API from '@/types/api';
 import { getTestActionMenu, installActionMenuMocks } from './test-action-menu-helpers';
 import {
   clickMenuItem,
@@ -72,7 +75,10 @@ describe('User menu', () => {
     };
   };
 
-  const renderMenu = async (enabledRemoteMenu2?: boolean) => {
+  const renderMenu = async (
+    enabledRemoteMenu2?: boolean,
+    user: API.User = MockUser1Response,
+  ) => {
     const { commonData, server, ...other } = await getSocket();
 
     const { menu, ...actionHandlers } = getTestActionMenu();
@@ -83,11 +89,7 @@ describe('User menu', () => {
       const testItemData = { id: 'test', name: 'Test Item' };
       const testEntity = { id: 'test-entity', name: 'Test Entity' };
       return (
-        <UserMenu
-          remoteMenuId={RemoteMenuId1}
-          user={MockUser1Response}
-          label={MockUser1Response.nicks}
-        >
+        <UserMenu remoteMenuId={RemoteMenuId1} user={user} label={user.nicks}>
           <ActionMenu
             actions={menu}
             itemData={testItemData}
@@ -124,6 +126,66 @@ describe('User menu', () => {
 
       await waitFor(() => expect(onIgnoreUser).toHaveBeenCalledTimes(1));
       await waitMenuClosed(renderResult);
+    }, 100000);
+
+    test('should add user in favorites', async () => {
+      const onFavorite = vi.fn();
+      server.addRequestHandler(
+        'POST',
+        FavoriteUserConstants.USERS_URL,
+        undefined,
+        onFavorite,
+      );
+
+      const renderResult = await renderMenu();
+      const { queryByRole } = renderResult;
+
+      await openMenu(UserMenuCaption, renderResult);
+      expect(queryByRole('menuitem', { name: 'Remove from favorites' })).toBeNull();
+
+      await clickMenuItem('Add to favorites', renderResult);
+      await waitFor(() => expect(onFavorite).toHaveBeenCalledTimes(1));
+      expect(onFavorite.mock.calls[0][0].data).toEqual({
+        user: {
+          cid: MockUser1Response.cid,
+          hub_url: MockUser1Response.hub_urls[0],
+        },
+      });
+    }, 100000);
+
+    test('should remove favorite user and extra slot', async () => {
+      const onUnfavorite = vi.fn();
+      server.addRequestHandler(
+        'DELETE',
+        `${FavoriteUserConstants.USERS_URL}/${MockUser1Response.cid}`,
+        undefined,
+        onUnfavorite,
+      );
+
+      const onRemoveSlot = vi.fn();
+      server.addRequestHandler(
+        'DELETE',
+        `${UserConstants.SLOTS_URL}/${MockUser1Response.cid}`,
+        undefined,
+        onRemoveSlot,
+      );
+
+      const renderResult = await renderMenu(false, {
+        ...MockUser1Response,
+        flags: ['favorite', 'reserved_slot'],
+      });
+      const { queryByRole } = renderResult;
+
+      await openMenu(UserMenuCaption, renderResult);
+      expect(queryByRole('menuitem', { name: 'Add to favorites' })).toBeNull();
+
+      await clickMenuItem('Remove from favorites', renderResult);
+      await waitFor(() => expect(onUnfavorite).toHaveBeenCalledTimes(1));
+
+      await openMenu(UserMenuCaption, renderResult);
+      const { clickSubMenuItem } = await clickSubMenu('Extra slots', renderResult);
+      await clickSubMenuItem('Remove extra slot');
+      await waitFor(() => expect(onRemoveSlot).toHaveBeenCalledTimes(1));
     }, 100000);
   });
 

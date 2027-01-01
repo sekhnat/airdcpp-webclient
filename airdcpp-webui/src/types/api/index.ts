@@ -5,6 +5,7 @@ export * from './connectivity';
 export * from './extensions';
 export * from './favorite-directories';
 export * from './favorite-hubs';
+export * from './favorite-users';
 export * from './filelists';
 export * from './filesystem';
 export * from './hash';

@@ -14,6 +14,7 @@ const PopupEntry = [
   LocalSettings.NOTIFY_HUB_MESSAGE,
 
   LocalSettings.NOTIFY_BUNDLE_STATUS,
+  LocalSettings.NOTIFY_FAVORITE_USERS,
 
   LocalSettings.NOTIFY_EVENTS_INFO,
   LocalSettings.NOTIFY_EVENTS_WARNING,

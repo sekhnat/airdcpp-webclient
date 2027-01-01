@@ -334,7 +334,10 @@
         "copyMagnetSuccess": "Magnet link was copied to clipboard",
         "copySuccess": "Text was copied to clipboard",
         "grantHourUserSuccess": "Granted slot for user {{item.nicks}}",
-        "matchQueueUserSuccess": "The filelist of {{item.nicks}} will be matched against the queue"
+        "matchQueueUserSuccess": "The filelist of {{item.nicks}} will be matched against the queue",
+        "favoriteUserSuccess": "User {{item.nicks}} was added in favorites",
+        "unfavoriteUserSuccess": "User {{item.nicks}} was removed from favorites",
+        "removeSlotUserSuccess": "The extra slot of user {{item.nicks}} was removed"
       },
       "grantExtraSlot10Min": "Grant extra slot (10 min)",
       "grantExtraSlotHour": "Grant extra slot (hour)",
@@ -350,7 +353,10 @@
       },
       "browseShareFullList": "Browse share (full list)",
       "matchQueue": "Match queue",
-      "extraSlots": "Extra slots"
+      "extraSlots": "Extra slots",
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites",
+      "removeExtraSlot": "Remove extra slot"
     },
     "units": {
       "b": "B",
@@ -1029,7 +1035,8 @@
           "notifyBundleStatusName": "Bundle status changes",
           "notifyEventsInfoName": "Info events",
           "notifyEventsWarningName": "Warning events",
-          "notifyEventsErrorName": "Error events"
+          "notifyEventsErrorName": "Error events",
+          "notifyFavoriteUsersName": "Favorite users coming online"
         }
       },
       "histories": {
@@ -1080,7 +1087,8 @@
     "share": "Share",
     "settings": "Settings",
     "logout": "Logout",
-    "more": "More..."
+    "more": "More...",
+    "favoriteUsers": "Favorite users"
   },
   "login": {
     "username": "Username",
@@ -1152,5 +1160,32 @@
     "timeLeft": "Time left",
     "idle": "Idle",
     "hashProgress": "Hash progress"
+  },
+  "favoriteUsers": {
+    "table": {
+      "user": "User",
+      "description": "Description",
+      "hubs": "Hubs",
+      "lastSeen": "Last seen",
+      "autoGrantSlot": "Always grant a slot",
+      "ignoreSpeedLimit": "Ignore speed limits"
+    },
+    "actions": {
+      "editDescription": "Edit description",
+      "prompts": {
+        "descriptionContent": "Enter description for the user {{item.user.nicks}}",
+        "descriptionApprove": "Save",
+        "descriptionPlaceholder": "Enter description"
+      }
+    },
+    "online": "Online",
+    "noFavoriteUsers": "No favorite users",
+    "usersCanBeAddedInFavoritesFromTheUserMenus": "Users can be added in favorites from the user menus",
+    "notifications": {
+      "favoriteUserIsOnline": "Favorite user is online",
+      "actions": {
+        "viewFavoriteUsers": "View favorite users"
+      }
+    }
   }
 }

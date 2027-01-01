@@ -7,6 +7,7 @@ import PrivateChatConstants from '@/constants/PrivateChatConstants';
 import ViewFileConstants from '@/constants/ViewFileConstants';
 import { default as QueueConstants } from '@/constants/QueueConstants';
 import { default as EventConstants } from '@/constants/EventConstants';
+import FavoriteUserConstants from '@/constants/FavoriteUserConstants';
 
 import NotificationActions from '@/actions/NotificationActions';
 
@@ -238,6 +239,32 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
     } as UI.Notification);
   };
 
+  const onFavoriteUserConnected = ({ id, user }: API.FavoriteUser) => {
+    const { settings } = appStoreApi.getState();
+    if (!settings.getValue(LocalSettings.NOTIFY_FAVORITE_USERS)) {
+      return;
+    }
+
+    NotificationActions.info({
+      title: user.nicks,
+      message: translateNotification(
+        'Favorite user is online',
+        UI.Modules.FAVORITE_USERS,
+      ),
+      uid: `favorite_user_${id}`,
+      action: {
+        label: translateNotification(
+          'View favorite users',
+          UI.Modules.FAVORITE_USERS,
+          true,
+        ),
+        callback: () => {
+          navigate('/favorite-users');
+        },
+      },
+    });
+  };
+
   const onBundleStatus = (bundle: API.QueueBundle) => {
     const { settings } = appStoreApi.getState();
     if (!settings.getValue(LocalSettings.NOTIFY_BUNDLE_STATUS)) {
@@ -369,6 +396,14 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
       onViewFileDownloaded,
       undefined,
       API.AccessEnum.VIEW_FILE_VIEW,
+    );
+
+    addSocketListener(
+      FavoriteUserConstants.MODULE_URL,
+      FavoriteUserConstants.USER_CONNECTED,
+      onFavoriteUserConnected,
+      undefined,
+      API.AccessEnum.SETTINGS_VIEW,
     );
   }, []);
 

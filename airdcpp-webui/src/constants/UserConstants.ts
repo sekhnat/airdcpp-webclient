@@ -5,6 +5,7 @@ export default {
   SEARCH_HINTED_USER_URL: MODULE_URL + '/search_hinted_user',
 
   IGNORES_URL: MODULE_URL + '/ignores',
+  SLOTS_URL: MODULE_URL + '/slots',
 
   IGNORE_ADDED: 'ignored_user_added',
   IGNORE_REMOVED: 'ignored_user_removed',

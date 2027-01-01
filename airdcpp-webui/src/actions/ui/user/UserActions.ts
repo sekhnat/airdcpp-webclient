@@ -1,5 +1,6 @@
 import IconConstants from '@/constants/IconConstants';
 
+import FavoriteUserConstants from '@/constants/FavoriteUserConstants';
 import UserConstants from '@/constants/UserConstants';
 
 import * as API from '@/types/api';
@@ -31,6 +32,18 @@ const checkIgnore: Filter = (data) => {
 const checkUnignore: Filter = ({ itemData: { user } }) => {
   const flags = user.flags as HubUserFlag[];
   return flags.includes('ignored');
+};
+
+const isFavorite: Filter = ({ itemData: { user } }) => {
+  const flags = user.flags as HubUserFlag[];
+  return flags.includes('favorite');
+};
+
+const checkFavorite: Filter = (data) => !isFavorite(data) && checkFlags(data);
+
+const hasReservedSlot: Filter = ({ itemData: { user } }) => {
+  const flags = user.flags as HubUserFlag[];
+  return flags.includes('reserved_slot');
 };
 
 type Handler = UI.ActionHandler<ActionUserData, UI.ActionMenuItemDataValueType>;
@@ -73,12 +86,32 @@ const handleUnignore: UI.ActionHandler<ActionUserData> = ({
   return socket.delete(`${UserConstants.IGNORES_URL}/${userData.user.cid}`);
 };
 
+const handleFavorite: Handler = ({ itemData: { user }, socket }) => {
+  // Offline users may not have any hub
+  const hubUrl =
+    user.hub_url || ('hub_urls' in user ? user.hub_urls.find(() => true) : undefined);
+  return socket.post(FavoriteUserConstants.USERS_URL, {
+    user: {
+      cid: user.cid,
+      hub_url: hubUrl,
+    },
+  });
+};
+
+const handleUnfavorite: Handler = ({ itemData: { user }, socket }) => {
+  return socket.delete(`${FavoriteUserConstants.USERS_URL}/${user.cid}`);
+};
+
+const handleRemoveSlot: Handler = ({ itemData: { user }, socket }) => {
+  return socket.delete(`${UserConstants.SLOTS_URL}/${user.cid}`);
+};
+
 const createGrantHandler = (duration: number) => {
   const grantHandler: UI.ActionHandler<ActionUserData> = ({
     itemData: userData,
     socket,
   }) => {
-    return socket.post(`${UserConstants.MODULE_URL}/slots/${userData.user.cid}`, {
+    return socket.post(`${UserConstants.SLOTS_URL}/${userData.user.cid}`, {
       hub_url: userData.user.hub_url,
       duration,
     });
@@ -162,6 +195,45 @@ export const UserUnignoreAction = {
   },
 };
 
+export const UserFavoriteAction = {
+  id: 'favorite',
+  displayName: 'Add to favorites',
+  access: API.AccessEnum.SETTINGS_EDIT,
+  filter: checkFavorite,
+  icon: IconConstants.FAVORITE,
+  handler: handleFavorite,
+  notifications: {
+    onSuccess: 'User {{item.nicks}} was added in favorites',
+    itemConverter: NicksUnifier,
+  },
+};
+
+export const UserUnfavoriteAction = {
+  id: 'unfavorite',
+  displayName: 'Remove from favorites',
+  access: API.AccessEnum.SETTINGS_EDIT,
+  filter: isFavorite,
+  icon: IconConstants.UNFAVORITE,
+  handler: handleUnfavorite,
+  notifications: {
+    onSuccess: 'User {{item.nicks}} was removed from favorites',
+    itemConverter: NicksUnifier,
+  },
+};
+
+export const UserRemoveSlotAction = {
+  id: 'removeSlot',
+  displayName: 'Remove extra slot',
+  access: API.AccessEnum.SETTINGS_EDIT,
+  filter: hasReservedSlot,
+  icon: IconConstants.REMOVE,
+  handler: handleRemoveSlot,
+  notifications: {
+    onSuccess: 'The extra slot of user {{item.nicks}} was removed',
+    itemConverter: NicksUnifier,
+  },
+};
+
 const CommonGrantAction = {
   icon: 'clock outline',
   access: API.AccessEnum.SETTINGS_EDIT,
@@ -207,6 +279,8 @@ const UserActions: UI.ActionListType<ActionUserData> = {
   browseFull: UserBrowseFullAction,
   matchQueue: UserMatchQueueAction,
   divider: MENU_DIVIDER,
+  favorite: UserFavoriteAction,
+  unfavorite: UserUnfavoriteAction,
   ignore: UserIgnoreAction,
   unignore: UserUnignoreAction,
   grant: {
@@ -218,6 +292,7 @@ const UserActions: UI.ActionListType<ActionUserData> = {
       grantHour: UserGrantHourAction,
       grantDay: UserGrantDayAction,
       grantWeek: UserGrantWeekAction,
+      removeSlot: UserRemoveSlotAction,
     },
   },
 };

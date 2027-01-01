@@ -85,6 +85,15 @@ export const SecondaryRoutes = [
     ),
   },
   {
+    title: 'Favorite users',
+    path: '/favorite-users',
+    icon: IconConstants.FAVORITE_USERS,
+    access: API.AccessEnum.SETTINGS_VIEW,
+    component: lazy(
+      () => import(/* webpackChunkName: "favorite-users" */ '@/routes/FavoriteUsers'),
+    ),
+  },
+  {
     title: 'Share',
     path: '/share',
     icon: IconConstants.FOLDER,

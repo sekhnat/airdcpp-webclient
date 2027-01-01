@@ -8,6 +8,7 @@ export const enum Modules {
   LOGIN = 'login',
   HASH = 'hash',
   FAVORITE_HUBS = 'favoriteHubs',
+  FAVORITE_USERS = 'favoriteUsers',
   SETTINGS = 'settings',
   EXTENSIONS = 'extensions',
   TRANSFERS = 'transfers',

@@ -9,6 +9,8 @@ export const enum LocalSettings {
 
   NOTIFY_BUNDLE_STATUS = 'notify_bundle_status',
 
+  NOTIFY_FAVORITE_USERS = 'notify_favorite_users',
+
   NOTIFY_EVENTS_INFO = 'notify_events_info',
   NOTIFY_EVENTS_WARNING = 'notify_events_warning',
   NOTIFY_EVENTS_ERROR = 'notify_events_error',
@@ -53,6 +55,12 @@ export const LocalSettingDefinitions: LocalFormFieldDefinition[] = [
     type: API.SettingTypeEnum.BOOLEAN,
     default_value: true,
     title: 'Bundle status changes',
+  },
+  {
+    key: LocalSettings.NOTIFY_FAVORITE_USERS,
+    type: API.SettingTypeEnum.BOOLEAN,
+    default_value: true,
+    title: 'Favorite users coming online',
   },
   {
     key: LocalSettings.NOTIFY_EVENTS_INFO,

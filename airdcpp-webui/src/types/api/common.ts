@@ -177,6 +177,7 @@ export type UserFlag =
   | 'ccpm'
   | 'ignored'
   | 'favorite'
+  | 'reserved_slot'
   | 'nmdc'
   | 'offline'
   | 'op';
