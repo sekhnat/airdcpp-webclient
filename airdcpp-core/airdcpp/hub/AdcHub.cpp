@@ -1035,7 +1035,8 @@ void AdcHub::sendUserCmd(const UserCommand& aUserCommand, const ParamMap& params
 	if(!stateNormal())
 		return;
 
-	string userCommandStr = Util::formatParams(aUserCommand.getCommand(), params, escape);
+	// Chat messages are escaped when sending them
+	string userCommandStr = Util::formatParams(aUserCommand.getCommand(), params, aUserCommand.isChat() ? nullptr : escape);
 	if (aUserCommand.isChat()) {
 		callAsync([aUserCommand, this, userCommandStr = std::move(userCommandStr)] {
 			// This probably shouldn't trigger the message hooks...

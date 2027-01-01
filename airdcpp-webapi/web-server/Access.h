@@ -65,6 +65,9 @@ namespace webserver {
 		VIEW_FILES_VIEW,
 		VIEW_FILES_EDIT,
 
+		USER_COMMANDS_SEND,
+		USER_COMMANDS_EDIT,
+
 		LAST,
 	};
 

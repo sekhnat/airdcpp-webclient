@@ -42,12 +42,17 @@
 
 #include <web-server/FileServer.h>
 #include <web-server/HttpManager.h>
+#include <web-server/UserCommandMenu.h>
 #include <web-server/WebServerManager.h>
 #include <web-server/WebServerSettings.h>
 
 namespace airdcppd {
 
 Client::Client(bool aAsDaemon) : asDaemon(aAsDaemon) {
+
+}
+
+Client::~Client() {
 
 }
 
@@ -130,6 +135,8 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 			AutoSearchManager::newInstance();
 			RSSManager::newInstance();
 #endif
+
+			userCommandMenu = make_unique<webserver::UserCommandMenu>(wsm->getContextMenuManager());
 
 			// Add the command listeners here so that we won't miss any messages while loading
 			auto cdmHub = aStartupParams.hasParam("--cdm-hub");
@@ -218,7 +225,10 @@ void Client::shutdown() {
 	dcpp::shutdown(
 			[](const string& aStr) { printf("%s\n", aStr.c_str()); },
 			progressF,
-			unloadModules,
+			[this](StepFunction& aStepF, ProgressFunction& aProgressF) {
+				unloadModules(aStepF, aProgressF);
+				userCommandMenu.reset();
+			},
 			destroyModules
 	);
 }

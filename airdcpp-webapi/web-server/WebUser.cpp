@@ -66,6 +66,9 @@ namespace webserver {
 
 		"view_file_view",
 		"view_file_edit",
+
+		"user_commands_send",
+		"user_commands_edit",
 	};
 
 	Access WebUser::stringToAccess(const string& aStr) noexcept {

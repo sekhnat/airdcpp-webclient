@@ -27,6 +27,10 @@
 #include <airdcpp/core/classes/StartupParams.h>
 
 
+namespace webserver {
+	class UserCommandMenu;
+}
+
 namespace airdcppd {
 
 class CDMDebug;
@@ -35,6 +39,8 @@ class Client : private ClientManagerListener, private DirectoryListingManagerLis
 
 public:
 	Client(bool aAsDaemon);
+	~Client();
+
 	void run(const dcpp::StartupParams& aStartupParams);
 	void stop();
 private:
@@ -50,6 +56,7 @@ private:
 	bool asDaemon = false;
 
 	unique_ptr<CDMDebug> cdmDebug;
+	unique_ptr<webserver::UserCommandMenu> userCommandMenu;
 	Semaphore shutdownSemaphore;
 };
 
