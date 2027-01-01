@@ -35,6 +35,7 @@
 #include <api/HubApi.h>
 #include <api/MenuApi.h>
 #include <api/PrivateChatApi.h>
+#include <api/PublicHubApi.h>
 #include <api/QueueApi.h>
 #include <api/RssApi.h>
 #include <api/SearchApi.h>
@@ -67,6 +68,7 @@ namespace webserver {
 		ADD_MODULE("adc_commands", AdcCommandApi);
 #ifdef HAVE_CORE_MODULES
 		ADD_MODULE("auto_searches", AutoSearchApi);
+		ADD_MODULE("public_hubs", PublicHubApi);
 #endif
 		ADD_MODULE("connectivity", ConnectivityApi);
 		ADD_MODULE("extensions", ExtensionApi);
