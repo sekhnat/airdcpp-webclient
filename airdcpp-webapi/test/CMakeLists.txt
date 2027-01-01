@@ -27,5 +27,11 @@ if(TARGET airdcpp)
   add_executable(dispatcher_queue_test DispatcherQueueTest.cpp)
   target_link_libraries(dispatcher_queue_test PRIVATE airdcpp)
   add_test(NAME dispatcher_queue COMMAND dispatcher_queue_test)
-  set_tests_properties(dispatcher_queue PROPERTIES TIMEOUT 60)
+
+  add_executable(user_command_test UserCommandTest.cpp)
+  target_link_libraries(user_command_test PRIVATE airdcpp)
+  target_include_directories(user_command_test PRIVATE "$<TARGET_PROPERTY:airdcpp,SOURCE_DIR>/airdcpp")
+  add_test(NAME user_commands COMMAND user_command_test)
+
+  set_tests_properties(dispatcher_queue user_commands PROPERTIES TIMEOUT 60)
 endif()

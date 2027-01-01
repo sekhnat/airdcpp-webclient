@@ -35,11 +35,13 @@ public:
 	typedef X<2> QueueUserRemove;
 	typedef X<3> QueueItemRemove;
 	typedef X<4> QueueUpdate;
+	typedef X<5> QueueItemUpdate;
 
 	virtual void on(QueueAdd, const UploadQueueItemPtr&) noexcept { }
 	virtual void on(QueueUserRemove, const UserPtr&) noexcept { }
 	virtual void on(QueueItemRemove, const UploadQueueItemPtr&) noexcept { }
 	virtual void on(QueueUpdate) noexcept { }
+	virtual void on(QueueItemUpdate, const UploadQueueItemPtr&) noexcept { }
 };
 
 } // namespace dcpp

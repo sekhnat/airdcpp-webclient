@@ -40,7 +40,8 @@ UserCommandManager::~UserCommandManager() {
 }
 
 UserCommand UserCommandManager::addUserCommand(int type, int ctx, Flags::MaskType flags, const string& name, const string& command, const string& to, const string& hub) noexcept {
-	
+	WLock l(cs);
+
 	// The following management is to protect users against malicious hubs or clients.
 	// Hubs (or clients) can send an arbitrary amount of user commands, which means that there is a possibility that
 	// the client will need to manage thousands and thousands of user commands.
@@ -54,7 +55,6 @@ UserCommand UserCommandManager::addUserCommand(int type, int ctx, Flags::MaskTyp
 	{
 		const int maximumUCs = 2000; // Completely arbitrary
 		int externalCommands = 0; // Used to count the number of external commands
-		RLock l(cs);
 		for (auto& uc : userCommands) {
 			if ((uc.isSet(UserCommand::FLAG_NOSAVE)) &&	// Only care about external commands...
 				(uc.getHub() == hub))	// ... and those pertaining to this particular hub.
@@ -85,10 +85,7 @@ UserCommand UserCommandManager::addUserCommand(int type, int ctx, Flags::MaskTyp
 	// No dupes, add it...
 	auto cmd = UserCommand(lastId++, type, ctx, flags, name, command, to, hub);
 
-	{
-		WLock l(cs);
-		userCommands.emplace_back(cmd);
-	}
+	userCommands.emplace_back(cmd);
 
 	if(!cmd.isSet(UserCommand::FLAG_NOSAVE)) 
 		setDirty();
@@ -109,14 +106,29 @@ bool UserCommandManager::getUserCommand(int cid, UserCommand& uc) noexcept {
 
 bool UserCommandManager::moveUserCommand(int cid, int pos) noexcept {
 	dcassert(pos == -1 || pos == 1);
-	WLock l(cs);
-	for (auto i = userCommands.begin(); i != userCommands.end(); ++i) {
-		if(i->getId() == cid) {
-			swap(*i, *(i + pos));
-			return true;
+
+	{
+		WLock l(cs);
+		auto cmd = ranges::find_if(userCommands, [cid](const UserCommand& uc) { return uc.getId() == cid; });
+		if (cmd == userCommands.end() || cmd->isSet(UserCommand::FLAG_NOSAVE)) {
+			return false;
 		}
+
+		// Commands sent by hubs are in the same list, skip them
+		auto other = cmd;
+		do {
+			if (pos < 0 ? other == userCommands.begin() : other + 1 == userCommands.end()) {
+				return false;
+			}
+
+			other += pos < 0 ? -1 : 1;
+		} while (other->isSet(UserCommand::FLAG_NOSAVE));
+
+		swap(*cmd, *other);
 	}
-	return false;
+
+	setDirty();
+	return true;
 }
 
 void UserCommandManager::updateUserCommand(const UserCommand& uc) noexcept {
@@ -170,6 +182,17 @@ void UserCommandManager::removeUserCommand(const string& srv) noexcept {
 
 }
 
+void UserCommandManager::removeHubUserCommand(const string& aName, const string& aHubUrl) noexcept {
+	WLock l(cs);
+	auto cmd = ranges::find_if(userCommands, [&](const UserCommand& uc) {
+		return uc.isSet(UserCommand::FLAG_NOSAVE) && uc.getName() == aName && uc.getHub() == aHubUrl;
+	});
+
+	if (cmd != userCommands.end()) {
+		userCommands.erase(cmd);
+	}
+}
+
 void UserCommandManager::removeHubUserCommands(int ctx, const string& hub) noexcept {
 	WLock l(cs);
 	for(auto i = userCommands.begin(); i != userCommands.end(); ) {
@@ -200,9 +223,7 @@ void UserCommandManager::on(ClientManagerListener::ClientUserCommand, const Clie
 	}
 
 	if(aType == UserCommand::TYPE_REMOVE) {
-		int cmd = findUserCommand(name, client->getHubUrl());
-		if(cmd != -1)
-			removeUserCommand(cmd);
+		removeHubUserCommand(name, client->getHubUrl());
 	} else if (aType == UserCommand::TYPE_CLEAR) {
 		removeHubUserCommands(ctx, client->getHubUrl());
  	} else {

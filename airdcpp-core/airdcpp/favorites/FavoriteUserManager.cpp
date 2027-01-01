@@ -39,6 +39,7 @@ using ranges::find_if;
 FavoriteUserManager::FavoriteUserManager() : 
 	reservedSlots(make_unique<ReservedSlotManager>([this](const UserPtr& aUser) { 
 		fire(FavoriteUserManagerListener::SlotsUpdated(), aUser); 
+		ClientManager::getInstance()->userUpdated(aUser);
 	})) 
 {
 	ClientManager::getInstance()->addListener(this);
@@ -107,6 +108,7 @@ void FavoriteUserManager::addFavoriteUser(const HintedUser& aUser) noexcept {
 
 	aUser.user->setFlag(User::FAVORITE);
 	fire(FavoriteUserManagerListener::FavoriteUserAdded(), fu);
+	ClientManager::getInstance()->userUpdated(aUser.user);
 	setDirty();
 }
 
@@ -143,6 +145,7 @@ void FavoriteUserManager::removeFavoriteUser(const UserPtr& aUser) noexcept {
 
 	if (fu) {
 		fire(FavoriteUserManagerListener::FavoriteUserRemoved(), *fu);
+		ClientManager::getInstance()->userUpdated(aUser);
 		setDirty();
 	}
 }
@@ -153,15 +156,46 @@ optional<FavoriteUser> FavoriteUserManager::getFavoriteUser(const UserPtr &aUser
 	return i == users.end() ? optional<FavoriteUser>() : i->second;
 }
 
+UserList FavoriteUserManager::getFavoriteUsers() const noexcept {
+	UserList ret;
+
+	RLock l(cs);
+	for (const auto& u : users | views::values) {
+		ret.push_back(u.getUser());
+	}
+
+	return ret;
+}
+
+
+void FavoriteUserManager::updateFavoriteUser(const UserPtr& aUser, const std::function<void(FavoriteUser&)>& aUpdateF) noexcept {
+	{
+		WLock l(cs);
+		auto i = users.find(aUser->getCID());
+		if (i == users.end()) {
+			return;
+		}
+
+		aUpdateF(i->second);
+	}
+
+	fire(FavoriteUserManagerListener::FavoriteUserUpdated(), aUser);
+	setDirty();
+}
+
+void FavoriteUserManager::setLimiterOverride(const UserPtr& aUser, bool aOverride) noexcept {
+	updateFavoriteUser(aUser, [aOverride](FavoriteUser& aFavoriteUser) {
+		if (aOverride)
+			aFavoriteUser.setFlag(FavoriteUser::FLAG_SUPERUSER);
+		else
+			aFavoriteUser.unsetFlag(FavoriteUser::FLAG_SUPERUSER);
+	});
+}
 
 void FavoriteUserManager::changeLimiterOverride(const UserPtr& aUser) noexcept {
-	RLock l(cs);
-	auto i = users.find(aUser->getCID());
-	if (i != users.end()) {
-		if (!i->second.isSet(FavoriteUser::FLAG_SUPERUSER))
-			i->second.setFlag(FavoriteUser::FLAG_SUPERUSER);
-		else
-			i->second.unsetFlag(FavoriteUser::FLAG_SUPERUSER);
+	auto favoriteUser = getFavoriteUser(aUser);
+	if (favoriteUser) {
+		setLimiterOverride(aUser, !favoriteUser->isSet(FavoriteUser::FLAG_SUPERUSER));
 	}
 }
 
@@ -249,46 +283,30 @@ time_t FavoriteUserManager::getLastSeen(const UserPtr& aUser) const noexcept {
 }
 
 void FavoriteUserManager::setAutoGrant(const UserPtr& aUser, bool grant) noexcept {
-	{
-		RLock l(cs);
-		auto i = users.find(aUser->getCID());
-		if(i == users.end())
-			return;
-		if(grant)
-			i->second.setFlag(FavoriteUser::FLAG_GRANTSLOT);
+	updateFavoriteUser(aUser, [grant](FavoriteUser& aFavoriteUser) {
+		if (grant)
+			aFavoriteUser.setFlag(FavoriteUser::FLAG_GRANTSLOT);
 		else
-			i->second.unsetFlag(FavoriteUser::FLAG_GRANTSLOT);
-	}
-
-	setDirty();
+			aFavoriteUser.unsetFlag(FavoriteUser::FLAG_GRANTSLOT);
+	});
 }
 
 void FavoriteUserManager::setUserDescription(const UserPtr& aUser, const string& description) noexcept {
-	{
-		RLock l(cs);
-		auto i = users.find(aUser->getCID());
-		if(i == users.end())
-			return;
-		i->second.setDescription(description);
-	}
-
-	setDirty();
+	updateFavoriteUser(aUser, [&description](FavoriteUser& aFavoriteUser) {
+		aFavoriteUser.setDescription(description);
+	});
 }
 
 void FavoriteUserManager::on(ClientManagerListener::UserDisconnected, const UserPtr& user, bool wentOffline) noexcept {
-	bool isFav = false;
-	{
-		RLock l(cs);
-		auto i = users.find(user->getCID());
-		if(i != users.end()) {
-			isFav = true;
-			if (wentOffline) {
-				i->second.setLastSeen(GET_TIME());
-			}
-		}
+	if (!user->isFavorite()) {
+		return;
 	}
 
-	if (isFav) {
+	if (wentOffline) {
+		updateFavoriteUser(user, [](FavoriteUser& aFavoriteUser) {
+			aFavoriteUser.setLastSeen(GET_TIME());
+		});
+	} else {
 		fire(FavoriteUserManagerListener::FavoriteUserUpdated(), user);
 	}
 }

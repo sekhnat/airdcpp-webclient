@@ -34,10 +34,16 @@ public:
 	UserCommand addUserCommand(int type, int ctx, Flags::MaskType flags, const string& name, const string& command, const string& to, const string& hub) noexcept;
 	bool getUserCommand(int cid, UserCommand& uc) noexcept;
 	int findUserCommand(const string& aName, const string& aUrl) noexcept;
+
+	// Move a saved command up (-1) or down (1) in relation to the other saved commands
+	// Returns false if the command doesn't exist or it can't be moved further
 	bool moveUserCommand(int cid, int pos) noexcept;
 	void updateUserCommand(const UserCommand& uc) noexcept;
 	void removeUserCommand(int cid) noexcept;
 	void removeUserCommand(const string& srv) noexcept;
+
+	// Remove a command that was sent by the hub
+	void removeHubUserCommand(const string& aName, const string& aHubUrl) noexcept;
 	void removeHubUserCommands(int ctx, const string& hub) noexcept;
 
 	void userCommand(const HintedUser& aUser, const UserCommand& uc, ParamMap& params_, bool aCompatibility) const noexcept;

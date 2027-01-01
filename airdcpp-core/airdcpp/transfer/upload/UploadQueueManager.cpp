@@ -83,54 +83,100 @@ optional<UserConnectResult> UploadQueueManager::connectUser(const HintedUser& aU
 
 size_t UploadQueueManager::addFailedUpload(const UserConnection& aSource, const string& aFile, int64_t aPos, int64_t aSize) noexcept {
 	size_t queue_position = 0;
-	WLock l(cs);
-	auto it = ranges::find_if(uploadQueue, [&](const UserPtr& u) { ++queue_position; return u == aSource.getUser(); });
-	if (it != uploadQueue.end()) {
-		it->token = aSource.getConnectToken();
-		for (const auto f: it->files) {
-			if(f->getFile() == aFile) {
-				f->setPos(aPos);
-				return queue_position;
+	UploadQueueItemPtr addedItem = nullptr, updatedItem = nullptr;
+
+	Lock updateLock(updateCS);
+
+	{
+		WLock l(cs);
+		auto it = ranges::find_if(uploadQueue, [&](const UserPtr& u) { ++queue_position; return u == aSource.getUser(); });
+		if (it != uploadQueue.end()) {
+			it->token = aSource.getConnectToken();
+
+			auto fileIter = ranges::find_if(it->files, [&aFile](const auto& f) { return f->getFile() == aFile; });
+			if (fileIter != it->files.end()) {
+				if ((*fileIter)->getPos() == aPos) {
+					return queue_position;
+				}
+
+				(*fileIter)->setPos(aPos);
+				updatedItem = *fileIter;
+			}
+		}
+
+		if (!updatedItem) {
+			addedItem = std::make_shared<UploadQueueItem>(aSource.getHintedUser(), aFile, aPos, aSize);
+			if (it == uploadQueue.end()) {
+				++queue_position;
+
+				WaitingUser wu(aSource.getHintedUser(), aSource.getConnectToken());
+				wu.files.insert(addedItem);
+				uploadQueue.push_back(wu);
+			} else {
+				it->files.insert(addedItem);
 			}
 		}
 	}
 
-	auto uqi = std::make_shared<UploadQueueItem>(aSource.getHintedUser(), aFile, aPos, aSize);
-	if (it == uploadQueue.end()) {
-		++queue_position;
-
-		WaitingUser wu(aSource.getHintedUser(), aSource.getConnectToken());
-		wu.files.insert(uqi);
-		uploadQueue.push_back(wu);
+	if (addedItem) {
+		fire(UploadQueueManagerListener::QueueAdd(), addedItem);
 	} else {
-		it->files.insert(uqi);
+		fire(UploadQueueManagerListener::QueueItemUpdate(), updatedItem);
 	}
 
-	fire(UploadQueueManagerListener::QueueAdd(), uqi);
 	return queue_position;
 }
 
-void UploadQueueManager::clearUserFilesUnsafe(const UserPtr& aUser) noexcept {
+optional<WaitingUser> UploadQueueManager::removeUserUnsafe(const UserPtr& aUser) noexcept {
 	auto it = ranges::find_if(uploadQueue, [&](const UserPtr& u) { return u == aUser; });
-	if (it != uploadQueue.end()) {
-		for (const auto& f: it->files) {
-			fire(UploadQueueManagerListener::QueueItemRemove(), f);
-		}
-		uploadQueue.erase(it);
-		fire(UploadQueueManagerListener::QueueUserRemove(), aUser);
+	if (it == uploadQueue.end()) {
+		return nullopt;
 	}
+
+	auto removed = *it;
+	uploadQueue.erase(it);
+	return removed;
+}
+
+void UploadQueueManager::fireRemoved(const optional<WaitingUser>& aRemovedUser) noexcept {
+	if (!aRemovedUser) {
+		return;
+	}
+
+	for (const auto& f: aRemovedUser->files) {
+		fire(UploadQueueManagerListener::QueueItemRemove(), f);
+	}
+
+	fire(UploadQueueManagerListener::QueueUserRemove(), aRemovedUser->user.user);
+}
+
+void UploadQueueManager::clearUserFiles(const UserPtr& aUser) noexcept {
+	Lock updateLock(updateCS);
+
+	optional<WaitingUser> removed;
+	{
+		WLock l(cs);
+		removed = removeUserUnsafe(aUser);
+	}
+
+	fireRemoved(removed);
 }
 
 void UploadQueueManager::removeQueue(const UserPtr& aUser) noexcept {
-	WLock l(cs);
-	// remove file from upload queue
-	clearUserFilesUnsafe(aUser);
+	Lock updateLock(updateCS);
 
-	// remove user from notified list
-	auto cu = notifiedUsers.find(aUser);
-	if (cu != notifiedUsers.end()) {
-		notifiedUsers.erase(cu);
+	optional<WaitingUser> removed;
+	{
+		WLock l(cs);
+
+		// remove file from upload queue
+		removed = removeUserUnsafe(aUser);
+
+		// remove user from notified list
+		notifiedUsers.erase(aUser);
 	}
+
+	fireRemoved(removed);
 }
 
 bool UploadQueueManager::allowUser(const UserPtr& aUser) const noexcept {
@@ -139,25 +185,32 @@ bool UploadQueueManager::allowUser(const UserPtr& aUser) const noexcept {
 }
 
 void UploadQueueManager::notifyQueuedUsers(uint8_t aFreeSlots) noexcept {
-	auto freeslots = aFreeSlots;
 	vector<WaitingUser> notifyList;
 
 	{
-		WLock l(cs);
-		if (uploadQueue.empty()) return;		//no users to notify
+		Lock updateLock(updateCS);
+		vector<WaitingUser> removedUsers;
 
-		if (freeslots > 0) {
-			freeslots -= notifiedUsers.size();
-			while(!uploadQueue.empty() && freeslots > 0) {
+		{
+			WLock l(cs);
+
+			// Some of the free slots may be reserved for users who have been notified already
+			auto freeSlots = static_cast<int>(aFreeSlots) - static_cast<int>(notifiedUsers.size());
+			while (!uploadQueue.empty() && freeSlots > 0) {
 				// let's keep him in the connectingList until he asks for a file
 				auto wu = uploadQueue.front();
-				clearUserFilesUnsafe(wu.user);
-				if(wu.user.user->isOnline()) {
+				uploadQueue.erase(uploadQueue.begin());
+				removedUsers.push_back(wu);
+				if (wu.user.user->isOnline()) {
 					notifiedUsers[wu.user] = GET_TICK();
 					notifyList.push_back(wu);
-					freeslots--;
+					freeSlots--;
 				}
 			}
+		}
+
+		for (const auto& wu: removedUsers) {
+			fireRemoved(wu);
 		}
 	}
 
@@ -166,13 +219,22 @@ void UploadQueueManager::notifyQueuedUsers(uint8_t aFreeSlots) noexcept {
 }
 
 void UploadQueueManager::on(TimerManagerListener::Minute, uint64_t aTick) noexcept {
-	WLock l(cs);
-	for (auto i = notifiedUsers.begin(); i != notifiedUsers.end();) {
-		if ((i->second + (90 * 1000)) < aTick) {
-			clearUserFilesUnsafe(i->first);
-			i = notifiedUsers.erase(i);
-		} else
-			++i;
+	Lock updateLock(updateCS);
+	vector<optional<WaitingUser>> removedUsers;
+
+	{
+		WLock l(cs);
+		for (auto i = notifiedUsers.begin(); i != notifiedUsers.end();) {
+			if ((i->second + (90 * 1000)) < aTick) {
+				removedUsers.push_back(removeUserUnsafe(i->first));
+				i = notifiedUsers.erase(i);
+			} else
+				++i;
+		}
+	}
+
+	for (const auto& wu: removedUsers) {
+		fireRemoved(wu);
 	}
 }
 

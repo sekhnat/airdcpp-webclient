@@ -44,11 +44,13 @@ public:
 	void addFavoriteUser(const HintedUser& aUser) noexcept;
 	void removeFavoriteUser(const UserPtr& aUser) noexcept;
 	optional<FavoriteUser> getFavoriteUser(const UserPtr& aUser) const noexcept;
+	UserList getFavoriteUsers() const noexcept;
 
 	bool hasSlot(const UserPtr& aUser) const noexcept;
 	void setUserDescription(const UserPtr& aUser, const string& description) noexcept;
 	void setAutoGrant(const UserPtr& aUser, bool grant) noexcept;
 	time_t getLastSeen(const UserPtr& aUser) const noexcept;
+	void setLimiterOverride(const UserPtr& aUser, bool aOverride) noexcept;
 	void changeLimiterOverride(const UserPtr& aUser) noexcept;
 
 	void addSavedUser(const UserPtr& aUser) noexcept;
@@ -68,6 +70,9 @@ private:
 
 	//Saved users
 	unordered_set<UserPtr, User::Hash> savedUsers;
+
+	// Update information of an existing favorite user, save the changes and notify listeners
+	void updateFavoriteUser(const UserPtr& aUser, const std::function<void(FavoriteUser&)>& aUpdateF) noexcept;
 
 	static FavoriteUser createUser(const UserPtr& aUser, const string& aUrl);
 	

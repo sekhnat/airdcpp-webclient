@@ -21,6 +21,8 @@
 
 #include <airdcpp/forward.h>
 
+#include <atomic>
+
 #include <airdcpp/core/classes/FastAlloc.h>
 #include <airdcpp/user/HintedUser.h>
 #include <airdcpp/user/UserInfoBase.h>
@@ -43,9 +45,11 @@ public:
 	const HintedUser& getHintedUser() const noexcept { return user; }
 	UploadQueueItemToken getToken() const noexcept { return token; }
 
-	GETSET(int64_t, pos, Pos);
+	int64_t getPos() const noexcept { return pos; }
+	void setPos(int64_t aPos) noexcept { pos = aPos; }
 
 private:
+	std::atomic<int64_t> pos;
 	const UploadQueueItemToken token;
 	const HintedUser	user;
 	const string		file;

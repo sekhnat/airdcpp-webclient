@@ -43,10 +43,7 @@ struct WaitingUser {
 class UploadQueueManager : private ClientManagerListener, public Speaker<UploadQueueManagerListener>, private TimerManagerListener
 {
 public:
-	void clearUserFiles(const UserPtr& aUser) noexcept {
-		WLock l(cs);
-		clearUserFilesUnsafe(aUser);
-	}
+	void clearUserFiles(const UserPtr& aUser) noexcept;
 	void removeQueue(const UserPtr& aUser) noexcept;
 	bool isNotifiedUserUnsafe(const UserPtr& aUser) const noexcept;
 	using SlotQueue = vector<WaitingUser>;
@@ -61,9 +58,16 @@ public:
 private:
 	friend class UploadManager;
 
-	void clearUserFilesUnsafe(const UserPtr& aUser) noexcept;
+	// Remove the user from the queue, the removed item must be passed to fireRemoved after unlocking
+	optional<WaitingUser> removeUserUnsafe(const UserPtr& aUser) noexcept;
+	void fireRemoved(const optional<WaitingUser>& aRemovedUser) noexcept;
 
+	// Protects the queue data
 	mutable SharedMutex cs;
+
+	// Keeps the events in the same order with the changes. Must be held when making changes in the queue and
+	// firing the events about them, without locking the actual queue for the listeners.
+	CriticalSection updateCS;
 
 	using SlotMap = unordered_map<UserPtr, uint64_t, User::Hash>;
 	SlotMap notifiedUsers;
