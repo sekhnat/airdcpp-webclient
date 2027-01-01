@@ -44,7 +44,14 @@ export class InputDialog extends React.Component<InputFieldProps, State> {
     const { onApproved, inputProps, ...other } = this.props;
     return (
       <ConfirmDialog onApproved={this.onApproved} {...other}>
-        <form className="ui input dialog" name="input">
+        <form
+          className="ui input dialog"
+          name="input"
+          onSubmit={(event) => {
+            // Pressing enter would reload the page
+            event.preventDefault();
+          }}
+        >
           <input
             ref={(c) => {
               this.c = c!;

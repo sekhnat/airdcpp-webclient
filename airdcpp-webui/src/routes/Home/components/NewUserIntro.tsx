@@ -49,8 +49,7 @@ const NewUserIntro = () => {
                 </strong>
               </li>
               <li>
-                There is no listing of public hubs yet so you need to know 
-                the hub addresses where you wish to connect to.
+                Find hubs to connect to from the <Link to="/public-hubs">Public hubs</Link> page.
               </li>
             </ul>
             <p>

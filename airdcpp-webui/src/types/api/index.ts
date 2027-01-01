@@ -13,6 +13,7 @@ export * from './history';
 export * from './hubs';
 export * from './menu';
 export * from './private-chat';
+export * from './public-hubs';
 export * from './queue';
 export * from './search';
 export * from './sessions';

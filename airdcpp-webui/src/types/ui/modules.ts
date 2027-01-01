@@ -16,6 +16,7 @@ export const enum Modules {
   SEARCH_SPY = 'searchSpy',
   AUTO_SEARCH = 'autoSearch',
   RSS = 'rss',
+  PUBLIC_HUBS = 'publicHubs',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

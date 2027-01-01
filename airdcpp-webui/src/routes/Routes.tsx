@@ -76,6 +76,15 @@ export const PrimaryRoutes: RouteItem[] = [
 
 export const SecondaryRoutes = [
   {
+    title: 'Public hubs',
+    path: '/public-hubs',
+    icon: IconConstants.PUBLIC_HUBS,
+    access: API.AccessEnum.HUBS_VIEW,
+    component: lazy(
+      () => import(/* webpackChunkName: "public-hubs" */ '@/routes/PublicHubs'),
+    ),
+  },
+  {
     title: 'Favorite hubs',
     path: '/favorite-hubs',
     icon: IconConstants.FAVORITE,

@@ -46,6 +46,7 @@ export default {
   SEARCH_SPY: 'binoculars',
   AUTO_SEARCH: 'search plus',
   RSS: 'orange rss',
+  PUBLIC_HUBS: 'blue world',
   HUBS_PLAIN: 'sitemap',
   HUBS_COLORED: 'blue sitemap',
   QUEUE_PLAIN: 'arrow circle down',
