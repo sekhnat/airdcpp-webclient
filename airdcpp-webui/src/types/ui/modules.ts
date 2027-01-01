@@ -15,6 +15,7 @@ export const enum Modules {
   UPLOAD_QUEUE = 'uploadQueue',
   SEARCH_SPY = 'searchSpy',
   AUTO_SEARCH = 'autoSearch',
+  RSS = 'rss',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

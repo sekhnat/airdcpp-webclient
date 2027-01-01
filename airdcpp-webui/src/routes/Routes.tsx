@@ -112,6 +112,13 @@ export const SecondaryRoutes = [
     ),
   },
   {
+    title: 'RSS feeds',
+    path: '/rss',
+    icon: IconConstants.RSS,
+    access: API.AccessEnum.RSS_VIEW,
+    component: lazy(() => import(/* webpackChunkName: "rss" */ '@/routes/RSS')),
+  },
+  {
     title: 'Search spy',
     path: '/search-spy',
     icon: IconConstants.SEARCH_SPY,

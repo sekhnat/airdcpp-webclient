@@ -25,5 +25,6 @@ export * from './transfers';
 export * from './upload-queue';
 export * from './user-commands';
 export * from './auto-search';
+export * from './rss';
 export * from './viewed-files';
 export * from './web-users';

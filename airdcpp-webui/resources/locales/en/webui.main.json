@@ -997,7 +997,8 @@
           "viewedFiles": "Viewed files",
           "hubCommands": "Hub commands",
           "send": "Send",
-          "autoSearch": "Auto search"
+          "autoSearch": "Auto search",
+          "rssFeeds": "RSS feeds"
         },
         "addWebUser": "Add web user",
         "editUser": "Edit user",
@@ -1149,7 +1150,8 @@
     "favoriteUsers": "Favorite users",
     "uploadQueue": "Upload queue",
     "searchSpy": "Search spy",
-    "autoSearch": "Auto search"
+    "autoSearch": "Auto search",
+    "rssFeeds": "RSS feeds"
   },
   "login": {
     "username": "Username",
@@ -1398,5 +1400,79 @@
     "autoSearchActions": "Auto search actions",
     "actionsCaption": "Actions...",
     "nextSearch": "Next search: {{time}}"
+  },
+  "rss": {
+    "table": {
+      "title": "Title",
+      "feed": "Feed",
+      "autoSearch": "Auto search",
+      "time": "Published",
+      "name": "Name",
+      "enabled": "Enabled",
+      "url": "Address",
+      "lastUpdate": "Last update",
+      "entryCount": "Entries",
+      "filters": "Filters",
+      "lastError": "Last error"
+    },
+    "actions": {
+      "openLink": "Open link",
+      "search": "Search",
+      "addToAutoSearch": "Add to auto search",
+      "addFeed": "Add feed",
+      "refreshNow": "Refresh now",
+      "edit": "Edit",
+      "editFilters": "Edit filters",
+      "applyFiltersToExistingEntries": "Apply filters to existing entries",
+      "clearEntries": "Clear entries",
+      "remove": "Remove",
+      "prompts": {
+        "clearFeedContent": "Are you sure that you want to clear the entries of the feed {{item.name}}? The ones that are still in the feed will be added again with the next update, and the filters are applied to them as if they were new.",
+        "clearFeedApprove": "Clear entries",
+        "clearFeedReject": "Don't clear",
+        "removeFeedContent": "Are you sure that you want to remove the feed {{item.name}}?",
+        "removeFeedApprove": "Remove feed",
+        "removeFeedReject": "Don't remove"
+      }
+    },
+    "form": {
+      "nameName": "Name",
+      "urlName": "Address",
+      "urlHelp": "RSS and Atom feeds are supported",
+      "updateIntervalName": "Update interval (minutes)",
+      "enabledName": "Update automatically",
+      "patternName": "Pattern for the title",
+      "matchMethodName": "Match type",
+      "matchMethodOptionPartial": "Plain text",
+      "matchMethodOptionExact": "Exact match",
+      "matchMethodOptionRegex": "Regular expression",
+      "matchMethodOptionWildcard": "Wildcards",
+      "actionName": "Action",
+      "actionOptionDownload": "Search and download",
+      "actionOptionAdd_auto_search": "Add a disabled auto search",
+      "actionOptionRemove": "Remove the entry from the list",
+      "targetName": "Target directory",
+      "targetHelp": "The default download directory is used if this is empty",
+      "formatTimeName": "Replace %Y (year), %m (month) and %d (day) in the target directory",
+      "groupName": "Auto search group",
+      "expireDaysName": "Stop searching after (days)",
+      "expireDaysHelp": "0 = never",
+      "exactMatchName": "The name of the directory must be exactly the same as the title",
+      "skipDupesName": "Skip titles that are already in share or queue"
+    },
+    "entries": "Entries",
+    "feeds": "Feeds",
+    "allFeeds": "All feeds",
+    "filterByFeed": "Filter by feed",
+    "added": "Added",
+    "noEntries": "No entries",
+    "feedsCanBeAddedOnTheFeedsTab": "Feeds can be added on the Feeds tab",
+    "noFeeds": "No feeds",
+    "newEntriesOfTheFeedsCanBeDownloadedAutomaticallyWithFilters": "New entries of the feeds can be downloaded automatically with filters",
+    "addFeed": "Add feed",
+    "editFeed": "Edit feed",
+    "noGroup": "No group",
+    "feedFilters": "Filters of {{feed.name}}",
+    "filtersHelp": "The filters are applied to new entries. Only the first matching filter is used, but the ones that remove entries are always checked first. Target, group and the options below them are for the auto search that is created from the entry."
   }
 }

@@ -45,6 +45,7 @@ export default {
   UPLOAD_QUEUE: 'hourglass half',
   SEARCH_SPY: 'binoculars',
   AUTO_SEARCH: 'search plus',
+  RSS: 'orange rss',
   HUBS_PLAIN: 'sitemap',
   HUBS_COLORED: 'blue sitemap',
   QUEUE_PLAIN: 'arrow circle down',

@@ -161,6 +161,15 @@ const AccessCaptions: { [key in string]: CaptionEntry } = {
     title: 'Auto search',
     action: PermissionAction.EDIT,
   },
+
+  RSS_VIEW: {
+    title: 'RSS feeds',
+    action: PermissionAction.VIEW,
+  },
+  RSS_EDIT: {
+    title: 'RSS feeds',
+    action: PermissionAction.EDIT,
+  },
 };
 
 const reducePermissionToOption = (

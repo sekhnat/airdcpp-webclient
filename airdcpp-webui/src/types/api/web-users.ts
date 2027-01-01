@@ -42,6 +42,9 @@ export const enum AccessEnum {
 
   AUTO_SEARCH_VIEW = 'auto_search_view',
   AUTO_SEARCH_EDIT = 'auto_search_edit',
+
+  RSS_VIEW = 'rss_view',
+  RSS_EDIT = 'rss_edit',
 }
 
 export interface WebUserBase {
