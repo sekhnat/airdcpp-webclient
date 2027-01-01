@@ -33,6 +33,7 @@
 #include <api/FilesystemApi.h>
 #include <api/FinishedUploadApi.h>
 #include <api/HashApi.h>
+#include <api/HighlightRuleApi.h>
 #include <api/HistoryApi.h>
 #include <api/HubApi.h>
 #include <api/MenuApi.h>
@@ -83,6 +84,7 @@ namespace webserver {
 		ADD_MODULE("filelists", FilelistApi);
 		ADD_MODULE("filesystem", FilesystemApi);
 		ADD_MODULE("hash", HashApi);
+		ADD_MODULE("highlight_rules", HighlightRuleApi);
 		ADD_MODULE("histories", HistoryApi);
 		ADD_MODULE("hubs", HubApi);
 		ADD_MODULE("menus", MenuApi);
