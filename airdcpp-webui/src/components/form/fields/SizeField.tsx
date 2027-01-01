@@ -23,7 +23,7 @@ const DEFAULT_UNIT_INDEX = 2;
 const toFieldValues = (initialValue: number) => {
   const { value, unitIndex } = parseUnit(initialValue, ByteUnits, 1024);
   return {
-    value,
+    value: !!initialValue ? value : undefined,
     unitIndex: !!initialValue ? unitIndex : DEFAULT_UNIT_INDEX,
   };
 };
@@ -86,6 +86,7 @@ const SizeField: React.FC<Props> = ({ inputProps, moduleT, onChange, value }) =>
         className="ui select"
         style={{ maxWidth: '100px' }}
         value={ByteUnits[unitIndex]}
+        disabled={inputProps?.disabled}
         id={fieldId ? `${fieldId}-unit` : undefined}
         aria-labelledby={fieldId} // tie select to the same label
         aria-label={!fieldId ? 'Unit' : undefined}
@@ -114,7 +115,7 @@ const FileTypeField: TCombTemplate = {
         onChange={locals.onChange}
         value={!!locals.value ? Number.parseInt(locals.value as any) : 0}
         moduleT={locals.context.formT}
-        inputProps={locals.attrs}
+        inputProps={{ ...locals.attrs, disabled: locals.disabled }}
       />
     );
   },

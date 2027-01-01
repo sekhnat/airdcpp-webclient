@@ -6,6 +6,7 @@ export * from './extensions';
 export * from './favorite-directories';
 export * from './favorite-hubs';
 export * from './favorite-users';
+export * from './filelist-rules';
 export * from './filelists';
 export * from './filesystem';
 export * from './hash';

@@ -5,7 +5,7 @@ import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
 import HubSelectField from './HubSelectField';
-import SizeField from './SizeField';
+import SizeField from '@/components/form/fields/SizeField';
 import FileTypeField from './FileTypeField';
 import AgeField from './AgeField';
 

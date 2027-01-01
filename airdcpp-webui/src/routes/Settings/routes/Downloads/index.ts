@@ -9,6 +9,7 @@ import DownloadOptionsPage from './components/DownloadOptionsPage';
 import PrioritiesPage from './components/PrioritiesPage';
 import SearchTypesPage from './components/SearchTypesPage';
 import AutoSearchPage from './components/AutoSearchPage';
+import FilelistRulesPage from './components/FilelistRulesPage';
 
 const Downloads: RootSectionType = {
   url: 'downloads',
@@ -52,6 +53,11 @@ const Downloads: RootSectionType = {
       title: 'Auto search',
       url: 'auto-search',
       component: AutoSearchPage,
+    },
+    {
+      title: 'Filelist rules',
+      url: 'filelist-rules',
+      component: FilelistRulesPage,
     },
   ],
 };

@@ -285,8 +285,10 @@
       "details": "Details",
       "matchQueue": "Match queue",
       "notifications": {
-        "matchQueueItemSuccess": "The filelist will be matched against the queue"
-      }
+        "matchQueueItemSuccess": "The filelist will be matched against the queue",
+        "matchRulesSuccess": "The filelist will be matched, results are shown in the root directory of the list"
+      },
+      "matchFilelistRules": "Match filelist rules"
     },
     "searchFromTheList": "Search from the list...",
     "search": "Search",
@@ -761,7 +763,8 @@
       "events": "Events",
       "appearance": "Appearance",
       "hubCommands": "Hub commands",
-      "autoSearch": "Auto search"
+      "autoSearch": "Auto search",
+      "filelistRules": "Filelist rules"
     },
     "advanced": "Advanced",
     "noUnsavedChanges": "No unsaved changes",
@@ -1077,6 +1080,50 @@
         "segments": "Segments",
         "compression": "Compression",
         "buffers": "Buffers"
+      },
+      "filelistRules": {
+        "actions": {
+          "addRule": "Add rule",
+          "edit": "Edit",
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "remove": "Remove",
+          "prompts": {
+            "removeContent": "Are you sure that you want to remove the rule {{item.pattern}}?",
+            "removeApprove": "Remove rule",
+            "removeReject": "Don't remove"
+          }
+        },
+        "form": {
+          "patternName": "Pattern",
+          "regexName": "Regular expression",
+          "matchTypeName": "Match",
+          "matchTypeOptionFile_name": "File name",
+          "matchTypeOptionDirectory": "Directory name",
+          "matchTypeOptionFull_path": "Full path",
+          "matchTypeHelp": "The directories are separated with \\ in full paths",
+          "minSizeName": "Minimum file size",
+          "maxSizeName": "Maximum file size",
+          "destinationName": "Result directory",
+          "destinationHelp": "Name of the directory for the results in the filelist. Rules may use the same directory, and the results of the ones using the name Discard are not shown.",
+          "commentName": "Comment",
+          "autoQueueName": "Download the matching files automatically",
+          "enabledName": "Enabled"
+        },
+        "rules": "Rules",
+        "noRules": "No rules",
+        "addRule": "Add rule",
+        "editRule": "Edit rule",
+        "enabled": "Enabled",
+        "pattern": "Pattern",
+        "match": "Match",
+        "size": "Size",
+        "resultDirectory": "Result directory",
+        "downloadedAutomatically": "Downloaded automatically",
+        "fileName": "File name",
+        "directoryName": "Directory name",
+        "fullPath": "Full path",
+        "rulesHelp": "The rules (also known as ADL search) are used for finding content from the filelists of other users when the lists are opened. The results are shown in separate directories in the list."
       }
     },
     "browserSpecificNote": "Settings listed on this page are browser-specific",

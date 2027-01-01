@@ -34,7 +34,12 @@ import {
   installUserSearchFieldMocks,
   waitSessionsLoaded,
 } from '@/tests/mocks/mock-session';
-import { clickMenuItem, openIconMenu, openMenu } from '@/tests/helpers/test-menu-helpers';
+import {
+  clickMenuItem,
+  openIconMenu,
+  openMenu,
+  waitDropdownInitialized,
+} from '@/tests/helpers/test-menu-helpers';
 import { installActionMenuMocks } from '@/components/action-menu/__tests__/test-action-menu-helpers';
 import MenuConstants from '@/constants/MenuConstants';
 import { RemoteMenuGrouped1 } from '@/tests/mocks/api/menu';
@@ -407,6 +412,29 @@ describe('Filelists', () => {
     await openMenu('Compare', renderResult);
     await clickMenuItem('Show all files', renderResult);
     await waitFor(() => expect(onReload).toHaveBeenCalledTimes(1));
+
+    await navigateToUrl('/', router);
+    await filelist1Mocks.table.waitStopped();
+  });
+
+  test('should match filelist rules', async () => {
+    const onMatch = vi.fn();
+    server.addRequestHandler(
+      'POST',
+      `${FilelistConstants.SESSIONS_URL}/${FilelistLoadedResponse.id}/match_rules`,
+      undefined,
+      onMatch,
+    );
+
+    const renderResult = await renderLayout();
+    const { findByText, filelist1Mocks, router } = renderResult;
+
+    await findByText(FilelistRootItemsList.items[0].name);
+    const { nicks } = FilelistLoadedResponse.user;
+    await waitDropdownInitialized(nicks, renderResult);
+    await openMenu(nicks, renderResult);
+    await clickMenuItem('Match filelist rules', renderResult);
+    await waitFor(() => expect(onMatch).toHaveBeenCalledTimes(1));
 
     await navigateToUrl('/', router);
     await filelist1Mocks.table.waitStopped();

@@ -111,3 +111,8 @@ export const changeFilelistDirectory = (
     list_path: path,
   });
 };
+
+// The full list is downloaded first if only a part of it is available
+export const matchFilelistRules = (filelist: API.FilelistSession, socket: APISocket) => {
+  return socket.post(`${FilelistConstants.SESSIONS_URL}/${filelist.id}/match_rules`);
+};

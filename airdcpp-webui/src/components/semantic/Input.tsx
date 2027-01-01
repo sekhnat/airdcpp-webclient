@@ -23,7 +23,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className={inputClassName}>
       <Icon icon={icon} />
-      <input ref={ref} {...other} />
+      <input ref={ref} disabled={disabled} {...other} />
       {children}
     </div>
   );
