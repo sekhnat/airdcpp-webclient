@@ -43,6 +43,7 @@
 #endif
 
 #include <web-server/FileServer.h>
+#include <web-server/FilelistRuleRunner.h>
 #include <web-server/HttpManager.h>
 #include <web-server/UserCommandMenu.h>
 #include <web-server/WebServerManager.h>
@@ -144,6 +145,7 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 			HublistManager::newInstance();
 			FinishedManager::newInstance();
 			FinishedManager::getInstance()->setMaxCount(MAX_FINISHED_UPLOADS);
+			webserver::FilelistRuleRunner::newInstance();
 #endif
 
 			userCommandMenu = make_unique<webserver::UserCommandMenu>(wsm->getContextMenuManager());
@@ -240,6 +242,9 @@ void Client::shutdown() {
 			[this](StepFunction& aStepF, ProgressFunction& aProgressF) {
 				unloadModules(aStepF, aProgressF);
 				userCommandMenu.reset();
+#ifdef HAVE_CORE_MODULES
+				webserver::FilelistRuleRunner::deleteInstance();
+#endif
 			},
 			destroyModules
 	);

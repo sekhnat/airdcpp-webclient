@@ -92,6 +92,7 @@ namespace webserver {
 
 #ifdef HAVE_CORE_MODULES
 		api_return handleSearch(ApiRequest& aRequest);
+		api_return handleMatchRules(ApiRequest& aRequest);
 
 		// Searches that are waiting for results from the remote user
 		const shared_ptr<DirectSearchQueue> directSearches;

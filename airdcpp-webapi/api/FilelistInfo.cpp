@@ -23,6 +23,7 @@
 #include <api/common/Deserializer.h>
 #include <api/common/FileSearchParser.h>
 #include <api/common/Validation.h>
+#include <web-server/FilelistRuleRunner.h>
 #include <web-server/JsonUtil.h>
 
 #include <airdcpp/hub/Client.h>
@@ -144,6 +145,7 @@ namespace webserver {
 		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("reload")),									FilelistInfo::handleReload);
 #ifdef HAVE_CORE_MODULES
 		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("search")),									FilelistInfo::handleSearch);
+		METHOD_HANDLER(Access::FILELISTS_VIEW,	METHOD_POST,	(EXACT_PARAM("match_rules")),								FilelistInfo::handleMatchRules);
 #endif
 	}
 
@@ -405,6 +407,33 @@ namespace webserver {
 
 		return CODE_DEFERRED;
 	}
+
+	api_return FilelistInfo::handleMatchRules(ApiRequest& aRequest) {
+		auto runner = FilelistRuleRunner::getInstance();
+		if (!runner) {
+			aRequest.setResponseErrorStr("Filelist rules aren't run by this application");
+			return http::status::bad_request;
+		}
+
+		if (!dl->isLoaded()) {
+			aRequest.setResponseErrorStr("Filelist has not finished loading yet");
+			return http::status::service_unavailable;
+		}
+
+		// Queueing runs hooks
+		addAsyncTask([runner, list = dl, complete = aRequest.defer(), caller = aRequest.getOwnerPtr()] {
+			try {
+				runner->runThrow(list, caller);
+			} catch (const Exception& e) {
+				complete(http::status::bad_request, nullptr, ApiRequest::toResponseErrorStr(e.getError()));
+				return;
+			}
+
+			complete(http::status::no_content, nullptr, nullptr);
+		});
+
+		return CODE_DEFERRED;
+	}
 #endif
 
 	api_return FilelistInfo::handleSetRead(ApiRequest&) {
@@ -462,9 +491,9 @@ namespace webserver {
 
 		if (!dl->getPartialList()) {
 			// Content information of directories is received only for partial lists
-			curDir->setContentInfo(curDir->getContentInfoRecursive(false));
+			curDir->setContentInfo(curDir->getContentInfoRecursive(curDir->isVirtual()));
 			for (const auto& d : curDir->directories | views::values) {
-				d->setContentInfo(d->getContentInfoRecursive(false));
+				d->setContentInfo(d->getContentInfoRecursive(d->isVirtual()));
 			}
 		}
 

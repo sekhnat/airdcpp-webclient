@@ -80,6 +80,10 @@ namespace webserver {
 		{ "auto_search_number_delay", SettingsManager::AS_DELAY_HOURS, ResourceManager::SETTINGS_DELAY_HOURS },
 		{ "auto_search_failed_group", SettingsManager::AS_FAILED_DEFAULT_GROUP, ResourceManager::AUTOSEARCH_DEFAULT_FAILED_GROUP },
 
+		//{ ResourceManager::ADL_SEARCH },
+		{ "filelist_rules_enabled", SettingsManager::USE_ADLS, ResourceManager::SETTINGS_USE_ADLS },
+		{ "filelist_rules_first_match", SettingsManager::ADLS_BREAK_ON_FIRST, ResourceManager::SETTINGS_ADLS_BREAK_ON_FIRST },
+
 		//{ ResourceManager::PROXIES },
 		{ "http_proxy", SettingsManager::HTTP_PROXY, ResourceManager::SETTINGS_HTTP_PROXY },
 		{ "outgoing_mode", SettingsManager::OUTGOING_CONNECTIONS, ResourceManager::SETTINGS_OUTGOING },
