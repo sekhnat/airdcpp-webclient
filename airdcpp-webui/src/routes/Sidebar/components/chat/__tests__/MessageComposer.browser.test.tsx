@@ -213,6 +213,10 @@ describe('Message composer', () => {
 
       await waitDialogClosed(renderResult);
 
+      // The dialog restores the focus after its closing animation
+      // Wait for it as it could otherwise close the menu being opened by the next test
+      await waitFor(() => expect(input).toHaveFocus(), { timeout: 3000 });
+
       const messageInput = getByRole('textbox');
       expect(messageInput).toHaveValue(TempShareCreateResponse.magnet);
     });
