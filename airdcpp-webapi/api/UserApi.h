@@ -45,6 +45,7 @@ namespace webserver {
 		api_return handleSearchHintedUser(ApiRequest& aRequest);
 
 		api_return handleGrantSlot(ApiRequest& aRequest);
+		api_return handleRemoveSlot(ApiRequest& aRequest);
 
 		void on(IgnoreManagerListener::IgnoreAdded, const UserPtr& aUser) noexcept override;
 		void on(IgnoreManagerListener::IgnoreRemoved, const UserPtr& aUser) noexcept override;

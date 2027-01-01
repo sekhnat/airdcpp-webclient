@@ -26,6 +26,7 @@
 #include <api/EventApi.h>
 #include <api/FavoriteDirectoryApi.h>
 #include <api/FavoriteHubApi.h>
+#include <api/FavoriteUserApi.h>
 #include <api/FilelistApi.h>
 #include <api/FilesystemApi.h>
 #include <api/HashApi.h>
@@ -65,6 +66,7 @@ namespace webserver {
 		ADD_MODULE("events", EventApi);
 		ADD_MODULE("favorite_directories", FavoriteDirectoryApi);
 		ADD_MODULE("favorite_hubs", FavoriteHubApi);
+		ADD_MODULE("favorite_users", FavoriteUserApi);
 		ADD_MODULE("filelists", FilelistApi);
 		ADD_MODULE("filesystem", FilesystemApi);
 		ADD_MODULE("hash", HashApi);

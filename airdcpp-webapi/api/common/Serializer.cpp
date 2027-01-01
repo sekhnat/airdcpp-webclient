@@ -28,6 +28,8 @@
 #include <airdcpp/queue/Bundle.h>
 #include <airdcpp/hub/Client.h>
 #include <airdcpp/hub/ClientManager.h>
+#include <airdcpp/favorites/FavoriteUserManager.h>
+#include <airdcpp/favorites/ReservedSlotManager.h>
 #include <airdcpp/filelist/DirectoryListing.h>
 #include <airdcpp/filelist/DirectoryListingManager.h>
 #include <airdcpp/util/DupeUtil.h>
@@ -55,6 +57,10 @@ namespace webserver {
 
 		if (aUser->isSet(User::IGNORED)) {
 			ret.insert("ignored");
+		}
+
+		if (FavoriteUserManager::getInstance()->getReservedSlots().hasReservedSlot(aUser)) {
+			ret.insert("reserved_slot");
 		}
 
 		if (aUser == ClientManager::getInstance()->getMe()) {

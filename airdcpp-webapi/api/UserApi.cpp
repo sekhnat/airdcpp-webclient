@@ -51,6 +51,7 @@ namespace webserver {
 		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_DELETE,	(EXACT_PARAM("ignores"), CID_PARAM),	UserApi::handleUnignore);
 
 		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_POST,	(EXACT_PARAM("slots"), CID_PARAM),		UserApi::handleGrantSlot);
+		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_DELETE,	(EXACT_PARAM("slots"), CID_PARAM),		UserApi::handleRemoveSlot);
 
 		ClientManager::getInstance()->addListener(this);
 		IgnoreManager::getInstance()->addListener(this);
@@ -115,6 +116,12 @@ namespace webserver {
 		});
 
 		return http::status::ok;
+	}
+
+	api_return UserApi::handleRemoveSlot(ApiRequest& aRequest) {
+		auto user = getUser(aRequest);
+		FavoriteUserManager::getInstance()->getReservedSlots().unreserveSlot(user);
+		return http::status::no_content;
 	}
 
 	api_return UserApi::handleIgnore(ApiRequest& aRequest) {
