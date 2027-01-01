@@ -40,6 +40,12 @@ if(TARGET airdcpp)
     target_link_libraries(auto_search_test PRIVATE airdcpp)
     target_include_directories(auto_search_test PRIVATE "$<TARGET_PROPERTY:airdcpp,SOURCE_DIR>/airdcpp")
     add_test(NAME auto_search COMMAND auto_search_test)
-    set_tests_properties(auto_search PROPERTIES TIMEOUT 60)
+
+    add_executable(module_test ModuleTest.cpp)
+    target_link_libraries(module_test PRIVATE airdcpp)
+    target_include_directories(module_test PRIVATE "$<TARGET_PROPERTY:airdcpp,SOURCE_DIR>/airdcpp")
+    add_test(NAME modules COMMAND module_test)
+
+    set_tests_properties(auto_search modules PROPERTIES TIMEOUT 60)
   endif()
 endif()

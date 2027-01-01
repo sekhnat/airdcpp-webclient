@@ -32,6 +32,8 @@
 #include <airdcpp/util/Util.h>
 #include <airdcpp/user/User.h>
 
+#include <atomic>
+
 namespace dcpp {
 
 class FinishedManager : public Singleton<FinishedManager>,
@@ -41,6 +43,13 @@ public:
 	const FinishedItemList& lockList() { cs.lock(); return uploads; }
 	void unlockList() { cs.unlock(); }
 
+	FinishedItemList getUploads() const noexcept;
+	FinishedItemPtr getUpload(FinishedItemToken aToken) const noexcept;
+
+	// Remove the oldest items when the count is exceeded (unlimited by default)
+	void setMaxCount(size_t aMaxCount) noexcept { maxCount = aMaxCount; }
+
+	void add(const FinishedItemPtr& aItem) noexcept;
 	void remove(const FinishedItemPtr& item);
 	void removeAll();
 
@@ -52,7 +61,9 @@ private:
 
 	void on(UploadManagerListener::Complete, const Upload*) noexcept;
 
-	CriticalSection cs;
+	std::atomic<size_t> maxCount = 0;
+
+	mutable CriticalSection cs;
 	FinishedItemList uploads;
 };
 

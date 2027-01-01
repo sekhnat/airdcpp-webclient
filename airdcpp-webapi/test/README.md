@@ -70,3 +70,14 @@ config directory:
 cmake --build build --target auto_search_test
 ctest --test-dir build --output-on-failure -R auto_search
 ```
+
+# Module tests
+
+The `modules` CTest test checks filelist rules (ADL search), including matching several
+lists while the rules are being edited, loading of saved hub lists and the limit of
+finished uploads. The requirements are the same as with the auto search tests:
+
+```sh
+cmake --build build --target module_test
+ctest --test-dir build --output-on-failure -R modules
+```

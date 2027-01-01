@@ -29,8 +29,12 @@ public:
 	template<int I>	struct X { enum { TYPE = I }; };
 
 	typedef X<0> AddedUl;
+	typedef X<1> RemovedUl;
+	typedef X<2> ClearedUl;
 
 	virtual void on(AddedUl, const FinishedItemPtr&) noexcept { }
+	virtual void on(RemovedUl, const FinishedItemPtr&) noexcept { }
+	virtual void on(ClearedUl) noexcept { }
 
 };
 

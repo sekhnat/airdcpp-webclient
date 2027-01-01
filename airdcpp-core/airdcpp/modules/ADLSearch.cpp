@@ -292,10 +292,7 @@ ADLSearch ADLSearchManager::loadSearch(SimpleXML& xml) {
 }
 
 void ADLSearchManager::load() noexcept {
-	if (running > 0) {
-		log(CSTRING(ADLSEARCH_IN_PROGRESS), LogMessage::SEV_ERROR);
-		return;
-	}
+	WLock l(cs);
 
 	// Clear current
 	collection.clear();
@@ -334,16 +331,13 @@ void ADLSearchManager::load() noexcept {
 }
 
 bool ADLSearchManager::addCollection(ADLSearch& search, int index) noexcept {
-	if (running > 0) {
-		log(CSTRING(ADLSEARCH_IN_PROGRESS), LogMessage::SEV_ERROR);
-		return false;
-	}
-
 	if (search.getPattern().empty()) {
 		return false;
 	}
 	
 	search.prepare();
+
+	WLock l(cs);
 	collection.insert(collection.begin() + index, search);
 	dirty = true;
 	return true;
@@ -354,40 +348,83 @@ void ADLSearchManager::log(const string& aMsg, LogMessage::Severity aSeverity) n
 }
 
 bool ADLSearchManager::removeCollection(int index) noexcept {
-	if (running > 0) {
-		log(CSTRING(ADLSEARCH_IN_PROGRESS), LogMessage::SEV_ERROR);
-		return false;
-	}
-
+	WLock l(cs);
 	collection.erase(collection.begin() + index);
 	dirty = true;
 	return true;
 }
 
 bool ADLSearchManager::changeState(int index, bool aIsActive) noexcept {
-	if (running > 0) {
-		log(CSTRING(ADLSEARCH_IN_PROGRESS), LogMessage::SEV_ERROR);
-		return false;
-	}
-
+	WLock l(cs);
 	collection[index].isActive = aIsActive;
 	dirty = true;
 	return true;
 }
 
 bool ADLSearchManager::updateCollection(ADLSearch& search, int index) noexcept {
-	if (running > 0) {
-		log(CSTRING(ADLSEARCH_IN_PROGRESS), LogMessage::SEV_ERROR);
+	search.prepare();
+
+	WLock l(cs);
+	collection[index] = search;
+	dirty = true;
+	return true;
+}
+
+ADLSearchManager::SearchCollection ADLSearchManager::getSearches() const noexcept {
+	RLock l(cs);
+	return collection;
+}
+
+optional<ADLSearch> ADLSearchManager::getSearch(int aToken) const noexcept {
+	RLock l(cs);
+	auto i = ranges::find_if(collection, [aToken](const ADLSearch& aSearch) { return aSearch.getToken() == aToken; });
+	return i != collection.end() ? make_optional(*i) : nullopt;
+}
+
+bool ADLSearchManager::updateSearch(const ADLSearch& aSearch) noexcept {
+	auto updated = aSearch;
+	updated.prepare();
+
+	WLock l(cs);
+	auto i = ranges::find_if(collection, [&](const ADLSearch& s) { return s.getToken() == aSearch.getToken(); });
+	if (i == collection.end()) {
 		return false;
 	}
 
-	collection[index] = search;
-	search.prepare();
+	*i = std::move(updated);
+	dirty = true;
+	return true;
+}
+
+bool ADLSearchManager::removeSearch(int aToken) noexcept {
+	WLock l(cs);
+	if (std::erase_if(collection, [aToken](const ADLSearch& s) { return s.getToken() == aToken; }) == 0) {
+		return false;
+	}
+
+	dirty = true;
+	return true;
+}
+
+bool ADLSearchManager::moveSearch(int aToken, bool aUp) noexcept {
+	WLock l(cs);
+	auto i = ranges::find_if(collection, [aToken](const ADLSearch& s) { return s.getToken() == aToken; });
+	if (i == collection.end()) {
+		return false;
+	}
+
+	if (aUp && i != collection.begin()) {
+		std::iter_swap(i, std::prev(i));
+	} else if (!aUp && std::next(i) != collection.end()) {
+		std::iter_swap(i, std::next(i));
+	}
+
 	dirty = true;
 	return true;
 }
 
 void ADLSearchManager::save(bool force /*false*/) noexcept {
+	WLock l(cs);
 	if (!dirty && !force)
 		return;
 
@@ -429,11 +466,48 @@ void ADLSearchManager::save(bool force /*false*/) noexcept {
 	SettingsManager::saveSettingFile(xml, CONFIG_DIR, CONFIG_NAME);
 }
 
-void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryListing::File::Ptr& currentFile, const string& aAdcPath) noexcept {
+void ADLSearchManager::matchListing(DirectoryListing& aDirList, bool aAllowQueue) {
+	running++;
+	ScopedFunctor([&] { running--; });
+
+	auto searches = getSearches();
+	std::erase_if(searches, [](const ADLSearch& aSearch) { return !aSearch.isActive; });
+	if (searches.empty()) {
+		return;
+	}
+
+	ADLSearchMatcher matcher(std::move(searches), aDirList, SETTING(ADLS_BREAK_ON_FIRST), aAllowQueue);
+	matcher.match();
+
+	if (matcher.getQueuedCount() > 0) {
+		log(STRING_F(ADLSEARCH_FILES_QUEUED, matcher.getQueuedCount() % aDirList.getNick(false)), LogMessage::SEV_INFO);
+	}
+
+	if (matcher.getFailedCount() > 0) {
+		log(STRING_F(ADLSEARCH_QUEUE_FAILED, matcher.getFailedCount() % aDirList.getNick(false) % matcher.getLastError()), LogMessage::SEV_WARNING);
+	}
+}
+
+ADLSearchMatcher::ADLSearchMatcher(ADLSearchManager::SearchCollection&& aSearches, DirectoryListing& aList, bool aBreakOnFirst, bool aAllowQueue) noexcept :
+	searches(std::move(aSearches)), list(aList), breakOnFirst(aBreakOnFirst), allowQueue(aAllowQueue) { }
+
+void ADLSearchMatcher::queueFile(const DirectoryListing::File::Ptr& aFile) noexcept {
+	auto fileInfo = BundleFileAddData(aFile->getName(), aFile->getTTH(), aFile->getSize(), Priority::DEFAULT, aFile->getRemoteDate());
+	try {
+		auto options = BundleAddOptions(SETTING(DOWNLOAD_DIRECTORY), list.getHintedUser(), ADLSearchManager::getInstance());
+		QueueManager::getInstance()->createFileBundleHooked(options, fileInfo);
+		queuedCount++;
+	} catch (const Exception& e) {
+		failedCount++;
+		lastError = e.getError();
+	}
+}
+
+void ADLSearchMatcher::MatchesFile(DestDirList& destDirVector, const DirectoryListing::File::Ptr& currentFile, const string& aAdcPath) noexcept {
 	// Add to any substructure being stored
 	for(auto& id: destDirVector) {
 		if(id.subdir) {
-			auto copyFile = make_shared<DirectoryListing::File>(*currentFile, this);
+			auto copyFile = make_shared<DirectoryListing::File>(*currentFile, ADLSearchManager::getInstance());
 			dcassert(id.subdir->isVirtual());
 
 			id.subdir->files.push_back(copyFile);
@@ -452,21 +526,17 @@ void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryLi
 	const auto nmdcPath = PathUtil::toNmdcFile(aAdcPath + currentFile->getName());
 
 	// Match searches
-	for(auto& is: collection) {
+	for(auto& is: searches) {
 		if(destDirVector[is.ddIndex].fileAdded) {
 			continue;
 		}
 		if(is.matchesFile(currentFile->getName(), nmdcPath, currentFile->getSize())) {
-			auto copyFile = make_shared<DirectoryListing::File>(*currentFile, this);
+			auto copyFile = make_shared<DirectoryListing::File>(*currentFile, ADLSearchManager::getInstance());
 			destDirVector[is.ddIndex].dir->files.push_back(copyFile);
 			destDirVector[is.ddIndex].fileAdded = true;
 
-			if (is.isAutoQueue){
-				auto fileInfo = BundleFileAddData(currentFile->getName(), currentFile->getTTH(), currentFile->getSize(), Priority::DEFAULT, currentFile->getRemoteDate());
-				try {
-					auto options = BundleAddOptions(SETTING(DOWNLOAD_DIRECTORY), getUser(), this);
-					QueueManager::getInstance()->createFileBundleHooked(options, fileInfo);
-				} catch(const Exception&) { }
+			if (is.isAutoQueue && allowQueue) {
+				queueFile(currentFile);
 			}
 
 			if(breakOnFirst) {
@@ -477,7 +547,7 @@ void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryLi
 	}
 }
 
-void ADLSearchManager::MatchesDirectory(DestDirList& destDirVector, const DirectoryListing::Directory::Ptr& currentDir, const string& aAdcPath) noexcept {
+void ADLSearchMatcher::MatchesDirectory(DestDirList& destDirVector, const DirectoryListing::Directory::Ptr& currentDir, const string& aAdcPath) noexcept {
 	dcassert(PathUtil::isAdcDirectoryPath(aAdcPath));
 
 	// Add to any substructure being stored
@@ -493,7 +563,7 @@ void ADLSearchManager::MatchesDirectory(DestDirList& destDirVector, const Direct
 		return;
 	}
 
-	for (auto& is: collection) {
+	for (auto& is: searches) {
 		if(destDirVector[is.ddIndex].subdir) {
 			continue;
 		}
@@ -509,7 +579,7 @@ void ADLSearchManager::MatchesDirectory(DestDirList& destDirVector, const Direct
 	}
 }
 
-void ADLSearchManager::stepUpDirectory(DestDirList& destDirVector) noexcept {
+void ADLSearchMatcher::stepUpDirectory(DestDirList& destDirVector) noexcept {
 	for (auto& destDir: destDirVector) {
 		if (destDir.subdir) {
 			destDir.subdir = destDir.subdir->getParent();
@@ -520,7 +590,7 @@ void ADLSearchManager::stepUpDirectory(DestDirList& destDirVector) noexcept {
 	}
 }
 
-void ADLSearchManager::addRootDirectory(const string& aName, DestDirList& destDirs_, DirectoryListing::Directory::Ptr& root) noexcept {
+void ADLSearchMatcher::addRootDirectory(const string& aName, DestDirList& destDirs_, DirectoryListing::Directory::Ptr& root) noexcept {
 	DestDir newDir = { 
 		aName,
 
@@ -531,14 +601,14 @@ void ADLSearchManager::addRootDirectory(const string& aName, DestDirList& destDi
 	destDirs_.push_back(std::move(newDir));
 }
 
-void ADLSearchManager::PrepareDestinationDirectories(DestDirList& destDirs, DirectoryListing::Directory::Ptr& root) noexcept {
+void ADLSearchMatcher::PrepareDestinationDirectories(DestDirList& destDirs, DirectoryListing::Directory::Ptr& root) noexcept {
 	destDirs.clear();
 
 	// Load default destination directory (index = 0)
 	addRootDirectory("ADLSearch", destDirs, root);
 
 	// Scan all loaded searches
-	for(auto& is: collection) {
+	for(auto& is: searches) {
 		// Check empty destination directory
 		if(is.getDestDir().size() == 0) {
 			// Set to default
@@ -566,7 +636,7 @@ void ADLSearchManager::PrepareDestinationDirectories(DestDirList& destDirs, Dire
 	}
 }
 
-void ADLSearchManager::FinalizeDestinationDirectories(DestDirList& destDirs, DirectoryListing::Directory::Ptr& root) noexcept {
+void ADLSearchMatcher::FinalizeDestinationDirectories(DestDirList& destDirs, DirectoryListing::Directory::Ptr& root) noexcept {
 	string szDiscard("<<<" + string("Discard") + ">>>");
 
 	// Add non-empty destination directories to the top level
@@ -583,27 +653,22 @@ void ADLSearchManager::FinalizeDestinationDirectories(DestDirList& destDirs, Dir
 	}
 }
 
-void ADLSearchManager::matchListing(DirectoryListing& aDirList) {
-	running++;
-	ScopedFunctor([&] { running--; });
+void ADLSearchMatcher::match() {
+	auto root = list.getRoot();
 
-	setUser(aDirList.getHintedUser());
-	auto root = aDirList.getRoot();
+	// Results from an earlier matching
+	root->clearVirtualDirectories();
 
 	DestDirList destDirs;
 	PrepareDestinationDirectories(destDirs, root);
-	setBreakOnFirst(SETTING(ADLS_BREAK_ON_FIRST));
 
-	string path(aDirList.getRoot()->getName());
-	matchRecurse(destDirs, aDirList.getRoot(), path, aDirList);
-	//for (const auto& d: aDirList.getRoot()->directories | views::values /*| views::filter(DirectoryListing::Directory::NotVirtual)*/) {
-	//	matchRecurse(destDirs, d, d->getAdcPath(), aDirList);
-	//}
+	string path(root->getName());
+	matchRecurse(destDirs, root, path, list);
 
 	FinalizeDestinationDirectories(destDirs, root);
 }
 
-void ADLSearchManager::matchRecurse(DestDirList &aDestList, const DirectoryListing::Directory::Ptr& aDir, const string& aAdcPath, DirectoryListing& aDirList) {
+void ADLSearchMatcher::matchRecurse(DestDirList &aDestList, const DirectoryListing::Directory::Ptr& aDir, const string& aAdcPath, DirectoryListing& aDirList) {
 	dcassert(aDir->getType() != DirectoryListing::Directory::TYPE_VIRTUAL);
 	if (aDirList.getClosing()) {
 		throw AbortException();

@@ -27,7 +27,10 @@
 #include <airdcpp/filelist/DirectoryListingDirectory.h>
 #include <airdcpp/message/Message.h>
 #include <airdcpp/core/Singleton.h>
+#include <airdcpp/core/thread/CriticalSection.h>
 #include <airdcpp/util/text/StringMatch.h>
+
+#include <atomic>
 
 namespace dcpp {
 
@@ -39,6 +42,9 @@ class ADLSearch
 public:
 
 	ADLSearch();								 
+
+	// Stays the same when the search is copied or edited
+	int getToken() const noexcept { return token; }
 
 	// Active search
 	bool isActive = true;
@@ -100,6 +106,10 @@ private:
 	string name;
 
 	friend class ADLSearchManager;
+	friend class ADLSearchMatcher;
+
+	inline static std::atomic<int> tokenCounter = 1;
+	int token = tokenCounter++;
 
 	StringMatch match;
 
@@ -118,6 +128,59 @@ private:
 class ADLSearchManager : public Singleton<ADLSearchManager>
 {
 public:
+	ADLSearchManager();
+	~ADLSearchManager();
+
+	// Search collections
+	// Should be accessed directly only if nothing else is changing it
+	using SearchCollection = vector<ADLSearch>;
+	SearchCollection collection;
+
+	SearchCollection getSearches() const noexcept;
+	optional<ADLSearch> getSearch(int aToken) const noexcept;
+
+	// The following return false if there is no such search
+	bool updateSearch(const ADLSearch& aSearch) noexcept;
+	bool removeSearch(int aToken) noexcept;
+	bool moveSearch(int aToken, bool aUp) noexcept;
+
+	// Load/save search collection to XML file
+	void load() noexcept;
+	void save(bool forced = false) noexcept;
+
+	// @remarks Used to add ADLSearch directories to an existing DirectoryListing
+	// Files are added in queue only if it's enabled for the matching search as well
+	// Throws AbortException
+	void matchListing(DirectoryListing& aList, bool aAllowQueue = true);
+	bool addCollection(ADLSearch& search, int index) noexcept;
+	bool removeCollection(int index) noexcept;
+	bool changeState(int index, bool enabled) noexcept;
+	bool updateCollection(ADLSearch& search, int index) noexcept;
+	int getRunning() const noexcept { return running; }
+
+	static void log(const string& aMsg, LogMessage::Severity aSeverity) noexcept;
+private:
+	ADLSearch loadSearch(SimpleXML& xml);
+
+	ADLSearch::SourceType StringToSourceType(const string& s);
+	bool dirty = false;
+
+	mutable SharedMutex cs;
+	std::atomic<int> running = 0;
+};
+
+// Matching of a single filelist, uses its own copy of the searches as several lists can be matched at the same time
+class ADLSearchMatcher {
+public:
+	ADLSearchMatcher(ADLSearchManager::SearchCollection&& aSearches, DirectoryListing& aList, bool aBreakOnFirst, bool aAllowQueue) noexcept;
+
+	// Throws AbortException
+	void match();
+
+	int getQueuedCount() const noexcept { return queuedCount; }
+	int getFailedCount() const noexcept { return failedCount; }
+	const string& getLastError() const noexcept { return lastError; }
+private:
 	// Destination directory indexing
 	struct DestDir {
 		DestDir(const string& aName, const DirectoryListing::Directory::Ptr& aDir) :
@@ -130,37 +193,7 @@ public:
 	};
 	using DestDirList = vector<DestDir>;
 
-	ADLSearchManager();
-	~ADLSearchManager();
-
-	// Search collections
-	using SearchCollection = vector<ADLSearch>;
-	SearchCollection collection;
-
-
-	// Load/save search collection to XML file
-	void load() noexcept;
-	void save(bool forced = false) noexcept;
-
-	// Settings
-	GETSET(bool, breakOnFirst, BreakOnFirst)
-	GETSET(HintedUser, user, User)
-
-	// @remarks Used to add ADLSearch directories to an existing DirectoryListing
-	// Throws AbortException
-	void matchListing(DirectoryListing& aList);
-	bool addCollection(ADLSearch& search, int index) noexcept;
-	bool removeCollection(int index) noexcept;
-	bool changeState(int index, bool enabled) noexcept;
-	bool updateCollection(ADLSearch& search, int index) noexcept;
-	int8_t getRunning() const noexcept { return running; }
-
-	static void log(const string& aMsg, LogMessage::Severity aSeverity) noexcept;
-private:
-	ADLSearch loadSearch(SimpleXML& xml);
-
-	ADLSearch::SourceType StringToSourceType(const string& s);
-	bool dirty = false;
+	void queueFile(const DirectoryListing::File::Ptr& aFile) noexcept;
 
 	// @internal
 	// Throws AbortException
@@ -178,7 +211,14 @@ private:
 	// Finalize destination directories
 	void FinalizeDestinationDirectories(DestDirList& destDirVector, DirectoryListing::Directory::Ptr& root) noexcept;
 
-	int8_t running = 0;
+	ADLSearchManager::SearchCollection searches;
+	DirectoryListing& list;
+	const bool breakOnFirst;
+	const bool allowQueue;
+
+	int queuedCount = 0;
+	int failedCount = 0;
+	string lastError;
 };
 
 } // namespace dcpp

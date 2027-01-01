@@ -35,6 +35,9 @@ namespace dcpp {
 		typedef X<3> LoadedFromCache;
 		typedef X<4> Corrupted;
 
+		typedef X<5> ListUpdated;
+		typedef X<6> ListsChanged;
+
 
 		virtual void on(DownloadStarting, const string&) noexcept { }
 		virtual void on(DownloadFailed, const string&) noexcept { }
@@ -42,6 +45,12 @@ namespace dcpp {
 
 		virtual void on(LoadedFromCache, const string&, const string&) noexcept { }
 		virtual void on(Corrupted, const string&) noexcept { }
+
+		// The state or the hubs of any list were changed
+		virtual void on(ListUpdated, int /*aListId*/, bool /*aHubsChanged*/) noexcept { }
+
+		// Lists were added, removed or moved
+		virtual void on(ListsChanged) noexcept { }
 	};
 
 } // namespace dcpp

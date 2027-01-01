@@ -24,57 +24,105 @@
 #include "HublistManagerListener.h"
 #include "HublistEntry.h"
 
-#include <airdcpp/connection/http/HttpConnection.h>
+#include <airdcpp/connection/http/HttpDownload.h>
 #include <airdcpp/core/Singleton.h>
 #include <airdcpp/core/Speaker.h>
+#include <airdcpp/core/queue/DispatcherQueue.h>
+#include <airdcpp/core/thread/CriticalSection.h>
+
+#include <atomic>
 
 
 namespace dcpp {
 
 	/**
-	* Assumed to be called only by UI thread.
+	* Several lists can be loaded at the same time. Downloads and files are handled in the task thread of the manager.
+	*
+	* The functions using a selected list are for clients that show a single list at a time.
 	*/
-	class HublistManager : public Speaker<HublistManagerListener>, private HttpConnectionListener, public Singleton<HublistManager>
+	class HublistManager : public Speaker<HublistManagerListener>, public Singleton<HublistManager>
 	{
 	public:
+		enum class State {
+			IDLE,
+			DOWNLOADING,
+			FAILED,
+		};
+
+		struct ListInfo {
+			// Stays the same until the list is removed or the application is closed
+			int id = 0;
+
+			string url;
+			State state = State::IDLE;
+
+			// Error from the last download
+			string error;
+
+			// 0 if the list hasn't been downloaded
+			time_t lastUpdate = 0;
+			size_t hubCount = 0;
+		};
+
 		HublistManager();
 		~HublistManager() override;
 
-		// Public Hubs
-		enum HubTypes {
-			TYPE_NORMAL,
-			TYPE_BZIP2
-		};
+		// All configured lists
+		vector<ListInfo> getLists() noexcept;
+		optional<ListInfo> getList(int aId) noexcept;
+		HublistEntry::List getHubs(int aId) const noexcept;
 
+		// Only HTTP/HTTPS addresses are supported
+		static bool isValidUrl(const string& aUrl) noexcept;
+		void setHubLists(const StringList& aUrls) noexcept;
+		void resetHubLists() noexcept;
+
+		// Use the cached list if it's not older than the maximum age (0 = use it always), download it otherwise
+		void loadList(const string& aUrl, bool aForceDownload, time_t aMaxAge = 0) noexcept;
+
+		static constexpr size_t MAX_HUBS = 50000;
+
+
+		// Selected list
 		StringList getHubLists() noexcept;
 		void setHubList(int aHubList) noexcept;
 		int getSelectedHubList() const noexcept { return lastServer; }
 		void refresh(bool forceDownload = false) noexcept;
-		HubTypes getHubListType() const noexcept { return listType; }
 		HublistEntry::List getPublicHubs() const noexcept;
-		bool isDownloading() const noexcept { return (useHttp && running); }
+		bool isDownloading() const noexcept;
+	private:
+		struct HubList {
+			ListInfo info;
+			HublistEntry::List hubs;
+
+			// Used only by the task thread
+			unique_ptr<HttpDownload> download;
+			uint64_t downloadStarted = 0;
+		};
+		using HubListPtr = shared_ptr<HubList>;
+
+		static string getHublistPath() noexcept;
+		static string getCachePath(const string& aUrl) noexcept;
+
+		// Throws on errors
+		static HublistEntry::List parseHubs(const string& aData);
+
+		HubListPtr getListUnsafe(const string& aUrl) noexcept;
+		HubListPtr findListUnsafe(const string& aUrl) const noexcept;
+		bool isSelected(const string& aUrl) const noexcept;
+
+		void loadListImpl(const string& aUrl, bool aForceDownload, time_t aMaxAge) noexcept;
+		bool loadCache(const HubListPtr& aList) noexcept;
+		void downloadComplete(const HubListPtr& aList) noexcept;
 
 		mutable SharedMutex cs;
-	private:
-		static string getHublistPath() noexcept;
+		unordered_map<string, HubListPtr> hubLists;
+		int listIdCounter = 0;
 
-		// Public Hubs
-		using PubListMap = unordered_map<string, HublistEntry::List>;
-		PubListMap publicListMatrix;
 		string publicListServer;
-		bool useHttp = false, running = false;
-		HttpConnection* c = nullptr;
-		int lastServer = 0;
-		HubTypes listType = TYPE_NORMAL;
-		string downloadBuf;
+		std::atomic<int> lastServer = 0;
 
-		// HttpConnectionListener
-		void on(HttpConnectionListener::Data, HttpConnection*, const uint8_t*, size_t) noexcept override;
-		void on(HttpConnectionListener::Failed, HttpConnection*, const string&) noexcept override;
-		void on(HttpConnectionListener::Complete, HttpConnection*, const string&) noexcept override;
-		void on(HttpConnectionListener::Redirected, HttpConnection*, const string&) noexcept override;
-
-		bool onHttpFinished(bool fromHttp) noexcept;
+		DispatcherQueue tasks;
 	};
 
 } // namespace dcpp

@@ -50,6 +50,26 @@ FinishedManager::~FinishedManager() {
 	UploadManager::getInstance()->removeListener(this);
 }
 
+void FinishedManager::add(const FinishedItemPtr& aItem) noexcept {
+	FinishedItemList removed;
+
+	{
+		Lock l(cs);
+		uploads.push_back(aItem);
+
+		if (const auto limit = maxCount.load(); limit > 0 && uploads.size() > limit) {
+			const auto end = uploads.begin() + (uploads.size() - limit);
+			removed.assign(uploads.begin(), end);
+			uploads.erase(uploads.begin(), end);
+		}
+	}
+
+	fire(FinishedManagerListener::AddedUl(), aItem);
+	for (const auto& removedItem : removed) {
+		fire(FinishedManagerListener::RemovedUl(), removedItem);
+	}
+}
+
 void FinishedManager::remove(const FinishedItemPtr& aItem) {
 	{
 		Lock l(cs);
@@ -61,6 +81,19 @@ void FinishedManager::remove(const FinishedItemPtr& aItem) {
 		else
 			return;
 	}
+
+	fire(FinishedManagerListener::RemovedUl(), aItem);
+}
+
+FinishedItemList FinishedManager::getUploads() const noexcept {
+	Lock l(cs);
+	return uploads;
+}
+
+FinishedItemPtr FinishedManager::getUpload(FinishedItemToken aToken) const noexcept {
+	Lock l(cs);
+	auto i = ranges::find_if(uploads, [aToken](const FinishedItemPtr& aItem) { return aItem->getToken() == aToken; });
+	return i != uploads.end() ? *i : nullptr;
 }
 	
 void FinishedManager::removeAll() {
@@ -69,6 +102,8 @@ void FinishedManager::removeAll() {
 		auto listptr = &uploads;
 		listptr->clear();
 	}
+
+	fire(FinishedManagerListener::ClearedUl());
 }
 
 void FinishedManager::on(UploadManagerListener::Complete, const Upload* u) noexcept
@@ -76,12 +111,7 @@ void FinishedManager::on(UploadManagerListener::Complete, const Upload* u) noexc
 	if(u->getType() == Transfer::TYPE_FILE || (u->getType() == Transfer::TYPE_FULL_LIST && SETTING(LOG_FILELIST_TRANSFERS))) {
 		auto item = std::make_shared<FinishedItem>(u->getPath(), u->getHintedUser(), u->getFileSize(), static_cast<int64_t>(u->getAverageSpeed()), GET_TIME());
 
-		{
-			Lock l(cs);
-			uploads.push_back(item);
-		}
-
-		fire(FinishedManagerListener::AddedUl(), item);
+		add(item);
 		if(SETTING(SYSTEM_SHOW_UPLOADS)) {
 			LogManager::getInstance()->message(
 				STRING_F(FINISHED_UPLOAD, u->getPath() % ClientManager::getInstance()->getFormattedNicks(u->getHintedUser())), 

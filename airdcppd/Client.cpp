@@ -37,6 +37,8 @@
 #ifdef HAVE_CORE_MODULES
 #include <airdcpp/modules/ADLSearch.h>
 #include <airdcpp/modules/AutoSearchManager.h>
+#include <airdcpp/modules/FinishedManager.h>
+#include <airdcpp/modules/HublistManager.h>
 #include <airdcpp/modules/RSSManager.h>
 #endif
 
@@ -47,6 +49,11 @@
 #include <web-server/WebServerSettings.h>
 
 namespace airdcppd {
+
+#ifdef HAVE_CORE_MODULES
+// The daemon may run for a long time and the uploads are kept in memory
+constexpr auto MAX_FINISHED_UPLOADS = 2000;
+#endif
 
 Client::Client(bool aAsDaemon) : asDaemon(aAsDaemon) {
 
@@ -134,6 +141,9 @@ bool Client::startup(const dcpp::StartupParams& aStartupParams) {
 			ADLSearchManager::newInstance();
 			AutoSearchManager::newInstance();
 			RSSManager::newInstance();
+			HublistManager::newInstance();
+			FinishedManager::newInstance();
+			FinishedManager::getInstance()->setMaxCount(MAX_FINISHED_UPLOADS);
 #endif
 
 			userCommandMenu = make_unique<webserver::UserCommandMenu>(wsm->getContextMenuManager());
@@ -208,6 +218,8 @@ void destroyModules() {
 
 #ifdef HAVE_CORE_MODULES
 	ADLSearchManager::deleteInstance();
+	HublistManager::deleteInstance();
+	FinishedManager::deleteInstance();
 	AutoSearchManager::deleteInstance();
 	RSSManager::deleteInstance();
 #endif
