@@ -29,6 +29,8 @@ namespace dcpp {
 
 void ValueGenerator::initialize() {
 	std::random_device dev;
+
+	std::scoped_lock l(mtMutex);
 	mt.seed(dev());
 }
 
@@ -52,6 +54,9 @@ TTHValue ValueGenerator::generatePathId(const string& aPath) noexcept {
 
 uint32_t ValueGenerator::rand(uint32_t aMin, uint32_t aMax) noexcept {
 	std::uniform_int_distribution<uint32_t> dist(aMin, aMax);
+
+	// Concurrent calls could return the same value without locking
+	std::scoped_lock l(mtMutex);
 	return dist(mt);
 }
 

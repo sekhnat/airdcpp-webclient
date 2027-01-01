@@ -23,6 +23,7 @@
 #include <airdcpp/core/header/constants.h>
 #include <airdcpp/core/header/typedefs.h>
 
+#include <mutex>
 #include <random>
 
 namespace dcpp {
@@ -45,6 +46,7 @@ public:
 	static uint32_t rand(uint32_t aMin = 0, uint32_t aMax = std::numeric_limits<uint32_t>::max()) noexcept;
 
 private:
+	inline static std::mutex mtMutex;
 	inline static std::mt19937 mt;
 };
 
