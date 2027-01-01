@@ -107,12 +107,9 @@ Thread::ThreadHandleType Thread::getCurrentThread() noexcept {
 	return GetCurrentThread();
 }
 
-#ifdef _DEBUG
 bool Thread::isCurrentThread() const noexcept {
-	auto currentThreadId = GetCurrentThreadId();
-	return currentThreadId == threadId;
+	return threadHandle != INVALID_HANDLE_VALUE && GetCurrentThreadId() == threadId;
 }
-#endif
 
 #else
 
@@ -217,6 +214,10 @@ void Thread::sleep(uint64_t millis) noexcept {
 
 Thread::ThreadHandleType Thread::getCurrentThread() noexcept {
 	return pthread_self();
+}
+
+bool Thread::isCurrentThread() const noexcept {
+	return threadHandle != 0 && pthread_equal(threadHandle, pthread_self()) != 0;
 }
 
 #endif

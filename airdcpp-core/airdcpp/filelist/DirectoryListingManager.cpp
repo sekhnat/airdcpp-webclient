@@ -181,7 +181,8 @@ DirectoryDownloadPtr DirectoryListingManager::addDirectoryDownloadHookedThrow(co
 	if (!dl && needList) {
 		queueListHookedThrow(downloadInfo);
 	} else if (dl) {
-		dl->addAsyncTask([=, this] { handleDownloadHooked(downloadInfo, dl, false); });
+		// Tasks are run by the list itself, a reference held by a queued one would prevent the list from being deleted
+		dl->addAsyncTask([downloadInfo, list = dl.get(), this] { handleDownloadHooked(downloadInfo, *list, false); });
 	}
 
 	return downloadInfo;
@@ -222,8 +223,9 @@ void DirectoryListingManager::processListHooked(const string& aFileName, const s
 			if (p->second->getPartialList() && isPartialList) {
 				// We don't want multiple threads to load those simultaneously
 				// Load in the list thread and return here after that
-				auto list = p->second;
-				list->addPartialListLoadTask(aXml, aRemotePath, true, [=, this] { processListActionHooked(list, aRemotePath, aFlags); });
+				// (the task must not hold a reference to the list as that would prevent it from being deleted)
+				auto list = p->second.get();
+				list->addPartialListLoadTask(aXml, aRemotePath, true, [=, this] { processListActionHooked(*list, aRemotePath, aFlags); });
 				return;
 			}
 		}
@@ -242,7 +244,7 @@ void DirectoryListingManager::processListHooked(const string& aFileName, const s
 		return;
 	}
 
-	processListActionHooked(dl, aRemotePath, aFlags);
+	processListActionHooked(*dl, aRemotePath, aFlags);
 }
 
 void DirectoryListingManager::log(const string& aMsg, LogMessage::Severity aSeverity) noexcept {
@@ -257,12 +259,12 @@ void DirectoryListingManager::maybeReportDownloadError(const DirectoryDownloadPt
 	}
 }
 
-void DirectoryListingManager::handleDownloadHooked(const DirectoryDownloadPtr& aDownloadInfo, const DirectoryListingPtr& aList, bool aListDownloaded/* = true*/) noexcept {
-	auto dir = aList->findDirectoryUnsafe(aDownloadInfo->getListPath());
+void DirectoryListingManager::handleDownloadHooked(const DirectoryDownloadPtr& aDownloadInfo, const DirectoryListing& aList, bool aListDownloaded/* = true*/) noexcept {
+	auto dir = aList.findDirectoryUnsafe(aDownloadInfo->getListPath());
 
 	// Check the content
 	{
-		if (!dir || (aList->getPartialList() && dir->findIncomplete())) {
+		if (!dir || (aList.getPartialList() && dir->findIncomplete())) {
 			if (!aListDownloaded) {
 				// Downloading directory from an open list and it's missing/incomplete, queue with the wanted path
 				try {
@@ -285,7 +287,7 @@ void DirectoryListingManager::handleDownloadHooked(const DirectoryDownloadPtr& a
 	// Queue the directory
 
 	string errorMsg;
-	auto queueInfo = aList->createBundleHooked(dir, aDownloadInfo->getTarget(), aDownloadInfo->getBundleName(), aDownloadInfo->getPriority(), errorMsg);
+	auto queueInfo = aList.createBundleHooked(dir, aDownloadInfo->getTarget(), aDownloadInfo->getBundleName(), aDownloadInfo->getPriority(), errorMsg);
 	if (queueInfo) {
 		aDownloadInfo->setError(errorMsg);
 		aDownloadInfo->setQueueInfo(queueInfo);
@@ -301,7 +303,7 @@ void DirectoryListingManager::handleDownloadHooked(const DirectoryDownloadPtr& a
 	}
 }
 
-void DirectoryListingManager::processListActionHooked(DirectoryListingPtr aList, const string& aPath, int aFlags) noexcept {
+void DirectoryListingManager::processListActionHooked(const DirectoryListing& aList, const string& aPath, int aFlags) noexcept {
 	if (aFlags & QueueItem::FLAG_DIRECTORY_DOWNLOAD) {
 		DirectoryDownloadList downloadItems;
 
@@ -309,13 +311,13 @@ void DirectoryListingManager::processListActionHooked(DirectoryListingPtr aList,
 			RLock l(cs);
 			if (aFlags & QueueItem::FLAG_PARTIAL_LIST) {
 				// Partial list
-				auto ddl = getPendingDirectoryDownloadUnsafe(aList->getHintedUser(), aPath);
+				auto ddl = getPendingDirectoryDownloadUnsafe(aList.getHintedUser(), aPath);
 				if (ddl) {
 					downloadItems.push_back(ddl);
 				}
 			} else {
 				// Full filelist
-				downloadItems = getPendingDirectoryDownloadsUnsafe(aList->getHintedUser());
+				downloadItems = getPendingDirectoryDownloadsUnsafe(aList.getHintedUser());
 			}
 		}
 
@@ -325,12 +327,12 @@ void DirectoryListingManager::processListActionHooked(DirectoryListingPtr aList,
 	}
 
 	if(aFlags & QueueItem::FLAG_MATCH_QUEUE) {
-		auto results = QueueManager::getInstance()->matchListing(*aList);
+		auto results = QueueManager::getInstance()->matchListing(aList);
 		if ((aFlags & QueueItem::FLAG_PARTIAL_LIST) && (!SETTING(REPORT_ADDED_SOURCES) || results.newFiles == 0 || results.bundles.empty())) {
 			return;
 		}
 
-		log(aList->getNick(false) + ": " + results.format(), LogMessage::SEV_INFO);
+		log(aList.getNick(false) + ": " + results.format(), LogMessage::SEV_INFO);
 	}
 }
 
@@ -568,6 +570,11 @@ bool DirectoryListingManager::removeList(const UserPtr& aUser) noexcept {
 	} else {
 		{
 			WLock l(cs);
+			if (auto p = viewedLists.find(aUser); p == viewedLists.end() || p->second != dl) {
+				// Closed by another thread
+				return false;
+			}
+
 			viewedLists.erase(aUser);
 		}
 

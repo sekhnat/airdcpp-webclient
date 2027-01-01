@@ -25,6 +25,9 @@
 
 #include <airdcpp/core/thread/concurrency.h>
 
+#include <atomic>
+#include <utility>
+
 namespace dcpp {
 
 class DispatcherQueue : public Thread {
@@ -40,8 +43,11 @@ public:
 
 	~DispatcherQueue() {
 		stopping = true;
-		if (started) {
-			s.signal();
+		s.signal();
+
+		// The thread may still be exiting even if it's no longer marked as started
+		// The queue can also be deleted by its own thread when the stop function holds the last reference to the owner
+		if (!isCurrentThread()) {
 			join();
 		}
 
@@ -59,6 +65,7 @@ public:
 	}
 
 	// The function will be executed after the thread has been stopped
+	// It's released after being called so it may hold a reference to the owner of the queue
 	void stop(Callback aCompletionF = nullptr) noexcept {
 		stopF = aCompletionF;
 		stopping = true;
@@ -78,16 +85,17 @@ public:
 			if (stopping) {
 				stopping = false;
 				started = false;
-				if (stopF) {
-					stopF();
+
+				// Destroying the function may delete this queue, members must not be accessed after that
+				if (auto f = std::exchange(stopF, nullptr); f) {
+					f();
 				}
 
-				break;
+				return 0;
 			}
 
 			dispatch();
 		}
-		return 0;
 	}
 
 	bool dispatch() {
@@ -109,8 +117,8 @@ private:
 	concurrent_queue<Callback*> queue;
 
 	Callback* t = nullptr;
-	bool stopping = false;
-	bool started = false;
+	std::atomic<bool> stopping = false;
+	std::atomic<bool> started = false;
 	const Thread::Priority threadPriority;
 
 	// Optional function that can be passed to the stop function

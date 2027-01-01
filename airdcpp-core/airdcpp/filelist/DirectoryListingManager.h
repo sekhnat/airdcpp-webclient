@@ -54,7 +54,7 @@ namespace dcpp {
 		~DirectoryListingManager() noexcept;
 
 		void processListHooked(const string& aFileName, const string& aXml, const HintedUser& user, const string& aRemotePath, int flags) noexcept;
-		void processListActionHooked(DirectoryListingPtr aList, const string& path, int flags) noexcept;
+		void processListActionHooked(const DirectoryListing& aList, const string& path, int flags) noexcept;
 
 		// Throws on queueing errors (such as invalid source)
 		// If owner is specified, no errors are logged if queueing of the directory fails
@@ -80,7 +80,7 @@ namespace dcpp {
 		// Throws on errors
 		void queueListHookedThrow(const DirectoryDownloadPtr& aDownloadInfo);
 
-		void handleDownloadHooked(const DirectoryDownloadPtr& aDownloadInfo, const DirectoryListingPtr& aList, bool aListDownloaded = true) noexcept;
+		void handleDownloadHooked(const DirectoryDownloadPtr& aDownloadInfo, const DirectoryListing& aList, bool aListDownloaded = true) noexcept;
 
 		DirectoryListingPtr createList(const HintedUser& aUser, bool aPartial, const string& aFileName, bool aIsOwnList) noexcept;
 

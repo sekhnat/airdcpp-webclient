@@ -44,10 +44,6 @@ public:
 	};
 
 	typedef HANDLE ThreadHandleType;
-
-#ifdef _DEBUG
-	bool isCurrentThread() const noexcept;
-#endif
 #else
 
 #ifdef __linux__
@@ -90,6 +86,9 @@ public:
 	static void setCurrentThreadPriority(Priority p) noexcept;
 	static ThreadHandleType getCurrentThread() noexcept;
 
+	// Returns true if the caller is being run by this thread
+	bool isCurrentThread() const noexcept;
+
 	void start();
 	void join();
 
@@ -109,7 +108,7 @@ protected:
 	ThreadHandleType threadHandle;
 #ifdef _WIN32
 
-	DWORD threadId;
+	DWORD threadId = 0;
 	static unsigned int WINAPI starter(void* p);
 #else
 	pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
