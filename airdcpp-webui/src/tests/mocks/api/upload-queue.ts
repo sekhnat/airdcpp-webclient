@@ -30,3 +30,19 @@ export const UploadQueueListResponse = [
   UploadQueueItem1Response,
   UploadQueueItem2Response,
 ];
+
+export const FinishedUpload1Response: API.FinishedUpload = {
+  id: 10,
+  name: 'Finished file.iso',
+  path: '/home/airdcpp/share/Finished/',
+  type: {
+    id: 'file',
+    content_type: 'compressed',
+    str: 'iso',
+  },
+  user: MockHintedUser1Response,
+  hubs: 'Example hub',
+  size: 3 * 1024 * 1024,
+  speed: 1024 * 1024,
+  time_finished: 1700000200,
+};

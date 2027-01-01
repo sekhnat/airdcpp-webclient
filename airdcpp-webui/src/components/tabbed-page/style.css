@@ -1,0 +1,17 @@
+.tabbed-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.tabbed-page > .menu {
+  flex-shrink: 0;
+  margin-bottom: 10px !important;
+}
+
+.tabbed-page > .tab-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

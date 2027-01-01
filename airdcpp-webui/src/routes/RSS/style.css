@@ -1,21 +1,3 @@
-.rss-page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.rss-page > .menu {
-  flex-shrink: 0;
-  margin-bottom: 10px !important;
-}
-
-.rss-page > .tab-content {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 .rss-filters.modal .filter-buttons {
   margin: 5px 0 20px;
 }

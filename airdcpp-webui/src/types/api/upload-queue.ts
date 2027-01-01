@@ -10,3 +10,16 @@ export interface UploadQueueItem {
   position: number;
   time_added: number;
 }
+
+export interface FinishedUpload {
+  id: number;
+  name: string;
+  path: string;
+  type: FileType;
+  user: HintedUser;
+  hubs: string;
+  size: number;
+  // Average speed
+  speed: number;
+  time_finished: number;
+}
