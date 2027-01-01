@@ -1,4 +1,0 @@
-[submodule "airdcpp-webui"]
-	path = airdcpp-webui
-	url = https://github.com/sekhnat/airdcpp-webui.git
-	branch = feature/desktop-port
