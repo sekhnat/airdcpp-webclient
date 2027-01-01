@@ -68,6 +68,9 @@ namespace webserver {
 		USER_COMMANDS_SEND,
 		USER_COMMANDS_EDIT,
 
+		AUTO_SEARCH_VIEW,
+		AUTO_SEARCH_EDIT,
+
 		LAST,
 	};
 

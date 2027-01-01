@@ -69,6 +69,9 @@ namespace webserver {
 
 		"user_commands_send",
 		"user_commands_edit",
+
+		"auto_search_view",
+		"auto_search_edit",
 	};
 
 	Access WebUser::stringToAccess(const string& aStr) noexcept {

@@ -21,6 +21,7 @@
 #include <web-server/ApiRequest.h>
 
 #include <api/AdcCommandApi.h>
+#include <api/AutoSearchApi.h>
 #include <api/ConnectivityApi.h>
 #include <api/ExtensionApi.h>
 #include <api/EventApi.h>
@@ -63,6 +64,9 @@ namespace webserver {
 		server(aServer) {
 
 		ADD_MODULE("adc_commands", AdcCommandApi);
+#ifdef HAVE_CORE_MODULES
+		ADD_MODULE("auto_searches", AutoSearchApi);
+#endif
 		ADD_MODULE("connectivity", ConnectivityApi);
 		ADD_MODULE("extensions", ExtensionApi);
 		ADD_MODULE("events", EventApi);

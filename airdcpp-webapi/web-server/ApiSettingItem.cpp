@@ -219,6 +219,10 @@ namespace webserver {
 		{ SettingsManager::NUMBER_OF_SEGMENTS, { 1, 10 } },
 		{ SettingsManager::BUNDLE_SEARCH_TIME, { 5, MAX_INT_VALUE } },
 
+		{ SettingsManager::AUTOSEARCH_EVERY, { 1, 1000 } },
+		{ SettingsManager::AUTOSEARCH_EXPIRE_DAYS, { 0, 10000 } },
+		{ SettingsManager::AS_DELAY_HOURS, { 0, 10000 } },
+
 		// No validation for other enums at the moment but negative value would cause issues otherwise...
 		{ SettingsManager::INCOMING_CONNECTIONS, { SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_LAST } },
 		{ SettingsManager::INCOMING_CONNECTIONS6, { SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_LAST } },
@@ -242,6 +246,8 @@ namespace webserver {
 		SettingsManager::SOCKS_PASSWORD,
 
 		SettingsManager::LANGUAGE_FILE,
+
+		SettingsManager::AS_FAILED_DEFAULT_GROUP,
 	};
 
 	const map<int, CoreSettingItem::Group> groupMappings = {

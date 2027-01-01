@@ -73,6 +73,13 @@ namespace webserver {
 		{ "max_sources_match_queue", SettingsManager::MAX_AUTO_MATCH_SOURCES, ResourceManager::SETTINGS_SB_MAX_SOURCES },
 		{ "allow_match_full_list", SettingsManager::ALLOW_MATCH_FULL_LIST, ResourceManager::SETTINGS_ALLOW_MATCH_FULL_LIST },
 
+		//{ ResourceManager::AUTO_SEARCH },
+		{ "auto_search_interval", SettingsManager::AUTOSEARCH_EVERY, ResourceManager::AUTOSEARCH_EVERY_INTERVAL },
+		{ "auto_search_expire_days", SettingsManager::AUTOSEARCH_EXPIRE_DAYS, ResourceManager::AUTOSEARCH_EXPIRY_DAYS },
+		{ "auto_search_remove_expired", SettingsManager::REMOVE_EXPIRED_AS, ResourceManager::REMOVE_EXPIRED_AS },
+		{ "auto_search_number_delay", SettingsManager::AS_DELAY_HOURS, ResourceManager::SETTINGS_DELAY_HOURS },
+		{ "auto_search_failed_group", SettingsManager::AS_FAILED_DEFAULT_GROUP, ResourceManager::AUTOSEARCH_DEFAULT_FAILED_GROUP },
+
 		//{ ResourceManager::PROXIES },
 		{ "http_proxy", SettingsManager::HTTP_PROXY, ResourceManager::SETTINGS_HTTP_PROXY },
 		{ "outgoing_mode", SettingsManager::OUTGOING_CONNECTIONS, ResourceManager::SETTINGS_OUTGOING },
