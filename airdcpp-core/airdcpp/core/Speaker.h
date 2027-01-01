@@ -42,7 +42,9 @@ public:
 	template<typename... ArgT>
 	void fire(ArgT&&... args) noexcept {
 		Lock l(listenerCS);
-		tmpListeners = listeners;
+
+		// Listeners may fire other events or add new listeners, a separate copy is needed for each event
+		const auto tmpListeners = listeners;
 		for(auto listener: tmpListeners) {
 			listener->on(std::forward<ArgT>(args)...);
 		}
@@ -53,7 +55,7 @@ public:
 	template<typename... ArgT>
 	void fireReversed(ArgT&&... args) noexcept {
 		Lock l(listenerCS);
-		tmpListeners = listeners;
+		const auto tmpListeners = listeners;
 		for (auto listener : tmpListeners | views::reverse) {
 			listener->on(std::forward<ArgT>(args)...);
 		}
@@ -84,7 +86,6 @@ public:
 	
 protected:
 	ListenerList listeners;
-	ListenerList tmpListeners;
 	mutable CriticalSection listenerCS;
 };
 
