@@ -46,3 +46,14 @@ is included only when building the whole project:
 cmake --build build --target dispatcher_queue_test
 ctest --test-dir build --output-on-failure -R dispatcher_queue
 ```
+
+# User command tests
+
+The `user_commands` CTest test checks reordering of saved hub user commands, that hubs
+can't remove the saved ones, and that commands can be added from several threads. It
+also requires the core library:
+
+```sh
+cmake --build build --target user_command_test
+ctest --test-dir build --output-on-failure -R user_commands
+```
