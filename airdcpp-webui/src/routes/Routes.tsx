@@ -94,6 +94,15 @@ export const SecondaryRoutes = [
     ),
   },
   {
+    title: 'Upload queue',
+    path: '/upload-queue',
+    icon: IconConstants.UPLOAD_QUEUE,
+    access: API.AccessEnum.TRANSFERS,
+    component: lazy(
+      () => import(/* webpackChunkName: "upload-queue" */ '@/routes/UploadQueue'),
+    ),
+  },
+  {
     title: 'Share',
     path: '/share',
     icon: IconConstants.FOLDER,

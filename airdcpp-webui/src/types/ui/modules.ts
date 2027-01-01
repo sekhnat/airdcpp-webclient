@@ -12,6 +12,7 @@ export const enum Modules {
   SETTINGS = 'settings',
   EXTENSIONS = 'extensions',
   TRANSFERS = 'transfers',
+  UPLOAD_QUEUE = 'uploadQueue',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

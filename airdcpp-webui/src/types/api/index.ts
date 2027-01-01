@@ -22,5 +22,6 @@ export * from './shareprofiles';
 export * from './system';
 export * from './table';
 export * from './transfers';
+export * from './upload-queue';
 export * from './viewed-files';
 export * from './web-users';

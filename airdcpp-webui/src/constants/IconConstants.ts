@@ -42,6 +42,7 @@ export default {
   FAVORITE: 'yellow star',
   UNFAVORITE: 'star outline',
   FAVORITE_USERS: 'yellow users',
+  UPLOAD_QUEUE: 'hourglass half',
   HUBS_PLAIN: 'sitemap',
   HUBS_COLORED: 'blue sitemap',
   QUEUE_PLAIN: 'arrow circle down',

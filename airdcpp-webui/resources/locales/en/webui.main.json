@@ -1088,7 +1088,8 @@
     "settings": "Settings",
     "logout": "Logout",
     "more": "More...",
-    "favoriteUsers": "Favorite users"
+    "favoriteUsers": "Favorite users",
+    "uploadQueue": "Upload queue"
   },
   "login": {
     "username": "Username",
@@ -1187,5 +1188,19 @@
         "viewFavoriteUsers": "View favorite users"
       }
     }
+  },
+  "uploadQueue": {
+    "table": {
+      "user": "User",
+      "name": "File",
+      "path": "Path",
+      "size": "Size",
+      "position": "Transferred",
+      "timeAdded": "Added"
+    },
+    "actions": {
+      "removeUserFromUploadQueue": "Remove user from upload queue"
+    },
+    "noUsersWaitingForASlot": "No users waiting for a slot"
   }
 }
