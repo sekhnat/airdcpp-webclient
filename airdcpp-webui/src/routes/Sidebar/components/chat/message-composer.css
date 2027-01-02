@@ -1,4 +1,3 @@
-
 /* Composer */
 .message-composer {
   display: flex;
@@ -34,4 +33,14 @@
 #normal-layout .message-composer > .input {
   /* Leave some empty space to the right for better styling with ugly native scrollbars (especially with Firefox) */
   width: calc(100% - 60px);
+}
+
+.message-composer .command-suggestion {
+  width: 270px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.message-composer .command-suggestion .help {
+  color: rgba(0, 0, 0, 0.6);
 }

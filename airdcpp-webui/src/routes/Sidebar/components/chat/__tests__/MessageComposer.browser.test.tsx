@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import { buildChatCommands } from '../commands/ChatCommands';
 import { VIEW_FIXED_HEIGHT } from '@/tests/render/test-containers';
-import { waitFor } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import { setupUserEvent } from '@/tests/helpers/test-form-helpers';
 import { installTempShareMocks } from '@/tests/mocks/mock-share';
 import {
@@ -193,6 +193,71 @@ describe('Message composer', () => {
       await waitFor(() => expect(mockChatApi.sendChatMessage).toHaveBeenCalledTimes(1));
       expect(mockChatApi.sendChatMessage.mock.calls[0][2]).toEqual({
         text: '/extension command',
+      });
+    });
+
+    describe('suggestions', () => {
+      const getSuggestions = () =>
+        Array.from(
+          document.querySelectorAll('.command-suggestion strong'),
+          (e) => e.textContent,
+        );
+
+      test.each([
+        ['Enter', 13],
+        ['Tab', 9],
+      ])('should complete with %s', async (key, keyCode) => {
+        const { getByRole, mockChatApi, userEvent } = await renderLayout();
+        const messageInput = getByRole('textbox');
+
+        await userEvent.type(messageInput, '/SMA');
+        await waitFor(() => expect(getSuggestions()).toEqual(['/smallfilesize']));
+
+        // The suggestion list needs a key code, which isn't included in the simulated events
+        fireEvent.keyDown(messageInput, { key, keyCode });
+        await waitFor(() => expect(messageInput).toHaveValue('/smallfilesize '));
+        await userEvent.type(messageInput, '1');
+        expect(getSuggestions()).toEqual([]);
+
+        // The number is too small
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() =>
+          expect(mockChatApi.sendStatusMessage).toHaveBeenCalledTimes(1),
+        );
+        expect(mockChatApi.sendStatusMessage.mock.calls[0][2]).toMatchObject({
+          text: 'Enter a number of at least 64',
+        });
+        expect(mockChatApi.sendChatMessage).not.toHaveBeenCalled();
+        expect(messageInput).toHaveValue('');
+      });
+
+      test('should be shown only for the beginning of commands', async () => {
+        const { getByRole, userEvent } = await renderLayout();
+        const messageInput = getByRole('textbox');
+        const type = async (text: string) => {
+          await userEvent.clear(messageInput);
+          await userEvent.type(messageInput, text);
+        };
+
+        await type('/');
+        await waitFor(() => expect(getSuggestions().length).toBeGreaterThan(20));
+
+        // Command with an alias
+        await type('/con');
+        await waitFor(() => expect(getSuggestions()).toEqual(['/connection']));
+
+        // Full commands are sent when pressing enter
+        for (const text of [
+          '/conn',
+          '/df',
+          '/help',
+          '/search f',
+          'see /sea',
+          '/unknown',
+        ]) {
+          await type(text);
+          await waitFor(() => expect(getSuggestions()).toEqual([]));
+        }
       });
     });
 

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import classNames from 'classnames';
 
-import { MentionsInput, Mention, DataFunc } from 'react-mentions';
+import { MentionsInput, Mention, DataFunc, SuggestionDataItem } from 'react-mentions';
 import Dropzone, { DropzoneRef } from 'react-dropzone';
 
 import { usingMobileLayout } from '@/utils/BrowserUtils';
@@ -14,12 +14,15 @@ import * as UI from '@/types/ui';
 import { ErrorResponse } from 'airdcpp-apisocket';
 import FilePreviewDialog from './FilePreviewDialog';
 import TempShareDropdown, { TempShareDropdownProps } from './TempShareDropdown';
-import { translate } from '@/utils/TranslationUtils';
+import { getModuleT, translate } from '@/utils/TranslationUtils';
 import Icon from '@/components/semantic/Icon';
 import Button from '@/components/semantic/Button';
 import IconConstants from '@/constants/IconConstants';
 import { useFileUploader } from './effects/useChatFileUploader';
 import { useMessageComposer } from './effects/useMessageComposer';
+import { getChatCommandHelp } from './commands/ChatCommandHandler';
+import { getChatCommandSuggestions } from './commands/ChatCommandSuggestions';
+import { CHAT_COMMAND_MODULE } from './commands/ChatCommandUtils';
 import { useSocket } from '@/context/SocketContext';
 import { useSession } from '@/context/AppStoreContext';
 import { hasAccess } from '@/utils/AuthUtils';
@@ -30,7 +33,9 @@ const getMentionFieldStyle = (mobileLayout: boolean) => {
   return {
     suggestions: {
       list: {
-        width: 200,
+        minWidth: 200,
+        maxWidth: 400,
+        maxHeight: 250,
         overflow: 'auto',
         position: 'absolute',
         bottom: 3,
@@ -70,10 +75,24 @@ const getMentionFieldStyle = (mobileLayout: boolean) => {
 };
 
 export interface MessageComposerProps
-  extends UI.ChatController,
-    Pick<TempShareDropdownProps, 'dropdownContext'> {
+  extends UI.ChatController, Pick<TempShareDropdownProps, 'dropdownContext'> {
   t: UI.TranslateF;
 }
+
+interface CommandSuggestion extends SuggestionDataItem {
+  params?: string;
+  help: string;
+}
+
+const renderCommand = (suggestion: SuggestionDataItem) => {
+  const { display, params, help } = suggestion as CommandSuggestion;
+  return (
+    <div className="command-suggestion">
+      <strong>{display}</strong> {params}
+      <div className="help">{help}</div>
+    </div>
+  );
+};
 
 const userToMention = (user: API.HubUser) => {
   return {
@@ -82,12 +101,15 @@ const userToMention = (user: API.HubUser) => {
   };
 };
 
+// Commands are available only at the beginning of the message
+const COMMAND_TRIGGER = /^(\/(\S*))$/;
+
 export const MessageComposer: React.FC<MessageComposerProps> = (props) => {
   const session = useSession();
   const dropzoneRef = React.useRef<DropzoneRef>(null);
   const socket = useSocket();
 
-  const { t, handleFileUpload, dropdownContext } = props;
+  const { t, chatCommands, handleFileUpload, dropdownContext } = props;
 
   const { appendText, sendText, text, onTextChanged, onKeyDown } = useMessageComposer({
     chatController: props,
@@ -109,6 +131,18 @@ export const MessageComposer: React.FC<MessageComposerProps> = (props) => {
       .catch((error: ErrorResponse) =>
         console.log(`Failed to fetch suggestions: ${error.message}`),
       );
+  };
+
+  const findCommands: DataFunc = (query, callback) => {
+    const commandT = getModuleT(t, CHAT_COMMAND_MODULE);
+    callback(
+      getChatCommandSuggestions(query, chatCommands, session).map((command) => ({
+        id: command.name,
+        display: `/${command.name}`,
+        params: command.params,
+        help: getChatCommandHelp(command, commandT),
+      })),
+    );
   };
 
   const mobile = usingMobileLayout();
@@ -165,6 +199,12 @@ export const MessageComposer: React.FC<MessageComposerProps> = (props) => {
               onPaste={hasFileUploadAccess ? onPaste : undefined}
             >
               <Mention trigger="@" data={findUsers} appendSpaceOnAdd={false} />
+              <Mention
+                trigger={COMMAND_TRIGGER}
+                data={findCommands}
+                renderSuggestion={renderCommand}
+                appendSpaceOnAdd={true}
+              />
             </MentionsInput>
             {!hasFileUploadAccess || uploading ? (
               sendButton
