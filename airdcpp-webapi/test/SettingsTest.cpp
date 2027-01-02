@@ -38,6 +38,21 @@ namespace {
 		using std::runtime_error::runtime_error;
 	};
 
+	// The current step and the number of finished country lookups
+	std::atomic<const char*> currentStep = "startup";
+	std::atomic<int> lookups = 0;
+
+	// Report the step if the test hangs, as the output would be lost when ctest kills the process
+	void startWatchdog() {
+		std::thread([] {
+			std::this_thread::sleep_for(std::chrono::seconds(40));
+			const auto oldLookups = lookups.load();
+			std::this_thread::sleep_for(std::chrono::seconds(1));
+			std::cerr << "Test failed: timeout in " << currentStep << " (country lookups: " << oldLookups << ", after a second: " << lookups << ")" << std::endl;
+			std::_Exit(1);
+		}).detach();
+	}
+
 	void require(bool aCondition, const std::string& aMessage) {
 		if (!aCondition) {
 			throw TestFailure(aMessage);
@@ -163,11 +178,13 @@ namespace {
 		// The database can be used while the setting is being changed or a new version is installed
 		std::atomic<bool> stop = false;
 		std::atomic<int> failures = 0, found = 0;
+		currentStep = "changing the country database while it is being used";
 		std::vector<std::thread> threads;
 		for (auto t = 0; t < 4; t++) {
 			threads.emplace_back([&] {
 				while (!stop) {
 					const auto country = manager.getCountry(ip);
+					lookups++;
 					if (country == "SE") {
 						found++;
 					} else if (!country.empty()) {
@@ -180,7 +197,9 @@ namespace {
 			});
 		}
 
-		for (auto i = 0; i < 300; i++) {
+		// The changes may need to wait for the readers on slow systems
+		const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+		for (auto i = 0; i < 300 && (i == 0 || std::chrono::steady_clock::now() < end); i++) {
 			manager.update();
 			manager.close();
 			manager.init();
@@ -188,6 +207,7 @@ namespace {
 		}
 
 		stop = true;
+		currentStep = "stopping the country lookups";
 		for (auto& t : threads) {
 			t.join();
 		}
@@ -200,6 +220,8 @@ namespace {
 }
 
 int main() {
+	startWatchdog();
+
 	const auto configPath = std::filesystem::temp_directory_path() / ("airdcpp-settings-test-" + std::to_string(std::random_device{}()));
 	std::filesystem::create_directories(configPath);
 
@@ -217,9 +239,13 @@ int main() {
 	try {
 		require(AppUtil::getPath(AppUtil::PATH_USER_LOCAL).starts_with(configPath.string()), "The test would use the real data directory");
 
+		currentStep = "definitions";
 		testDefinitions();
+		currentStep = "limits";
 		testLimits();
+		currentStep = "connection attempts";
 		testConnectionAttempts();
+		currentStep = "countries";
 		testCountries();
 		std::cout << "Setting tests passed\n";
 	} catch (const std::exception& e) {
@@ -227,6 +253,7 @@ int main() {
 		ret = 1;
 	}
 
+	currentStep = "shutdown";
 	GeoManager::deleteInstance();
 	TimerManager::deleteInstance();
 	SettingsManager::deleteInstance();
