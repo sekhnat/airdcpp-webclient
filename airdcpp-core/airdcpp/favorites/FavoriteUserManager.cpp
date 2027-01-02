@@ -47,6 +47,7 @@ FavoriteUserManager::FavoriteUserManager() :
 
 	ConnectionManager::getInstance()->addListener(this);
 	DownloadManager::getInstance()->addListener(this);
+	TimerManager::getInstance()->addListener(this);
 
 	ClientManager::getInstance()->incomingPrivateMessageHook.addSubscriber(ActionHookSubscriber(FAVORITE_USERS_HOOK_ID, STRING(FAVORITE_USERS), nullptr), HOOK_CALLBACK(FavoriteUserManager::onPrivateMessage));
 	ClientManager::getInstance()->incomingHubMessageHook.addSubscriber(ActionHookSubscriber(FAVORITE_USERS_HOOK_ID, STRING(FAVORITE_USERS), nullptr), HOOK_CALLBACK(FavoriteUserManager::onHubMessage));
@@ -60,6 +61,7 @@ FavoriteUserManager::~FavoriteUserManager() {
 
 	ConnectionManager::getInstance()->removeListener(this);
 	DownloadManager::getInstance()->removeListener(this);
+	TimerManager::getInstance()->removeListener(this);
 }
 
 FavoriteUser FavoriteUserManager::createUser(const UserPtr& aUser, const string& aUrl) {
@@ -349,8 +351,17 @@ void FavoriteUserManager::on(DownloadManagerListener::Tick, const DownloadList& 
 		auto fstusr = d->getHintedUser();
 		auto speed = d->getAverageSpeed();
 		if (speed > Util::convertSize(SETTING(FAV_DL_SPEED), Util::KB) && (aTick - d->getStart()) > 7000 && !fstusr.user->isFavorite()) {
-			addFavoriteUser(fstusr);
-			setUserDescription(fstusr, ("!fast user! (" + Util::toString(speed / 1000) + "KB/s)"));
+			pendingFastUsers.emplace_back(fstusr, "!fast user! (" + Util::toString(speed / 1000) + "KB/s)");
+		}
+	}
+}
+
+void FavoriteUserManager::on(TimerManagerListener::Second, uint64_t) noexcept {
+	for (const auto& [user, description] : std::exchange(pendingFastUsers, {})) {
+		// There may be several downloads from the same user
+		if (!user.user->isFavorite()) {
+			addFavoriteUser(user);
+			setUserDescription(user, description);
 		}
 	}
 }

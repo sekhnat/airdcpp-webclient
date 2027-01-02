@@ -2978,7 +2978,7 @@ void QueueManager::calculatePriorities(uint64_t aTick) noexcept {
 		return;
 	}
 
-	if (lastAutoPrio != 0 && (lastAutoPrio + (SETTING(AUTOPRIO_INTERVAL) * 1000) > aTick)) {
+	if (lastAutoPrio != 0 && (lastAutoPrio + (static_cast<uint64_t>(SETTING(AUTOPRIO_INTERVAL)) * 1000) > aTick)) {
 		return;
 	}
 

@@ -22,6 +22,7 @@
 #include <airdcpp/forward.h>
 #include <airdcpp/core/geo/GeoIP.h>
 #include <airdcpp/core/Singleton.h>
+#include <airdcpp/core/thread/CriticalSection.h>
 
 #include <memory>
 #include <string>
@@ -52,6 +53,9 @@ private:
 
 	// only these 2 for now. in the future, more databases could be added (region / city info...).
 	unique_ptr<GeoIP> geo;
+
+	// The database can be closed or replaced while other threads are reading it
+	mutable SharedMutex cs;
 
 	GeoManager();
 	virtual ~GeoManager() { }

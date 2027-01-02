@@ -155,7 +155,7 @@ bool ConnectionQueueItem::isMcn() const noexcept {
 
 bool ConnectionQueueItem::allowConnect(int aAttempts, int aAttemptLimit, uint64_t aTick) const noexcept {
 	// No attempts?
-	if (lastAttempt == 0 && aAttempts < aAttemptLimit * 2) {
+	if (lastAttempt == 0 && (aAttemptLimit == 0 || aAttempts < aAttemptLimit * 2)) {
 		return true;
 	}
 

@@ -58,11 +58,11 @@ struct DropInfo {
 bool DownloadManager::disconnectSlowSpeed(Download* d, uint64_t aTick) const noexcept {
 	if (d->getBundle() && d->getBundle()->isSet(Bundle::FLAG_AUTODROP) && d->getStart() > 0 && d->getBundle()->countRunningUsers() >= SETTING(DISCONNECT_MIN_SOURCES))
 	{
-		if (d->getTigerTree().getFileSize() > (SETTING(DISCONNECT_FILESIZE) * 1048576))
+		if (d->getTigerTree().getFileSize() > Util::convertSize(SETTING(DISCONNECT_FILESIZE), Util::MB))
 		{
 			if (d->getAverageSpeed() < Util::convertSize(SETTING(DISCONNECT_SPEED), Util::KB))
 			{
-				if (aTick - d->getLastTick() > static_cast<uint64_t>(SETTING(DISCONNECT_TIME) * 1000))
+				if (aTick - d->getLastTick() > static_cast<uint64_t>(SETTING(DISCONNECT_TIME)) * 1000)
 				{
 					if (QueueManager::getInstance()->checkDropSlowSource(d))
 					{

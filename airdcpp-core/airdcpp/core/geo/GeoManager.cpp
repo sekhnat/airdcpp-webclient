@@ -40,22 +40,28 @@ GeoManager::GeoManager() {
 }
 
 void GeoManager::init() {
+	WLock l(cs);
 	geo = make_unique<GeoIP>(getDbPath());
 }
 
 void GeoManager::update() {
+	WLock l(cs);
 	if (geo) {
 		geo->update();
 	}
 }
 
 void GeoManager::close() {
+	WLock l(cs);
 	geo.reset();
 }
 
 string GeoManager::getCountry(const string& ip) const {
-	if(!ip.empty() && geo.get()) {
-		return geo->getCountry(ip);
+	if (!ip.empty()) {
+		RLock l(cs);
+		if (geo) {
+			return geo->getCountry(ip);
+		}
 	}
 
 	return Util::emptyString;

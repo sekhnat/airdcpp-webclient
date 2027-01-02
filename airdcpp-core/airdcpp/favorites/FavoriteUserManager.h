@@ -22,6 +22,7 @@
 #include <airdcpp/hub/ClientManagerListener.h>
 #include <airdcpp/connection/ConnectionManagerListener.h>
 #include <airdcpp/transfer/download/DownloadManagerListener.h>
+#include <airdcpp/core/timer/TimerManagerListener.h>
 #include <airdcpp/favorites/FavoriteManagerListener.h>
 #include <airdcpp/favorites/FavoriteUserManagerListener.h>
 
@@ -36,7 +37,8 @@ class ReservedSlotManager;
 struct ParsedUpload;
 
 class FavoriteUserManager : public Speaker<FavoriteUserManagerListener>, public Singleton<FavoriteUserManager>,
-	private ClientManagerListener, private FavoriteManagerListener, private ConnectionManagerListener, private DownloadManagerListener
+	private ClientManagerListener, private FavoriteManagerListener, private ConnectionManagerListener, private DownloadManagerListener,
+	private TimerManagerListener
 {
 public:
 	using FavoriteMap = unordered_map<CID, FavoriteUser>;
@@ -98,6 +100,12 @@ private:
 	void on(ConnectionManagerListener::UserSet, UserConnection* aCqi) noexcept override;
 
 	void on(DownloadManagerListener::Tick, const DownloadList& aDownloads, uint64_t aTick) noexcept override;
+
+	void on(TimerManagerListener::Second, uint64_t aTick) noexcept override;
+
+	// Users to be added as favorites because of their speed, and their descriptions
+	// DownloadManager is locked when they are found so the listeners can't be called at that time (only accessed by the timer thread)
+	vector<pair<HintedUser, string>> pendingFastUsers;
 
 	void loadFavoriteUsers(SimpleXML& aXml);
 	void saveFavoriteUsers(SimpleXML& aXml) noexcept;

@@ -59,7 +59,7 @@ Bundle::Bundle(const string& aTarget, time_t aAdded, Priority aPriority, time_t 
 		checkRecent();
 	} else {
 		//make sure that it won't be set as recent but that it will use the random order
-		bundleDate = time - SETTING(RECENT_BUNDLE_HOURS) * 60 * 60;
+		bundleDate = time - static_cast<time_t>(SETTING(RECENT_BUNDLE_HOURS)) * 60 * 60;
 	}
 
 	/* Randomize the downloading order for each user if the bundle dir date is newer than 5 days to boost partial bundle sharing */
@@ -116,7 +116,7 @@ void Bundle::decreaseSize(int64_t aSize) noexcept {
 }
 
 bool Bundle::checkRecent() noexcept {
-	recent = (SETTING(RECENT_BUNDLE_HOURS) > 0 && (bundleDate + (SETTING(RECENT_BUNDLE_HOURS) * 60 * 60)) > GET_TIME());
+	recent = (SETTING(RECENT_BUNDLE_HOURS) > 0 && (bundleDate + (static_cast<time_t>(SETTING(RECENT_BUNDLE_HOURS)) * 60 * 60)) > GET_TIME());
 	return recent;
 }
 
