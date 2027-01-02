@@ -5,5 +5,8 @@ export default {
   STATS_URL: MODULE_URL + '/stats',
   AWAY_STATE_URL: MODULE_URL + '/away',
 
+  FINISH_ACTION_URL: MODULE_URL + '/finish_action',
+
   AWAY_STATE: 'away_state',
+  FINISH_ACTION_UPDATED: 'finish_action_updated',
 };

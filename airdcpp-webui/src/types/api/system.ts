@@ -27,3 +27,27 @@ export enum AwayEnum {
 export interface AwayState {
   id: AwayEnum;
 }
+
+export const enum FinishActionEnum {
+  NONE = 'none',
+  SHUTDOWN = 'shutdown',
+  POWEROFF = 'poweroff',
+  COMMAND = 'command',
+}
+
+// Action that is run after the downloads have finished
+export interface FinishAction {
+  action: FinishActionEnum;
+  delay_minutes: number;
+
+  // Not available while something is being downloaded
+  seconds_left: number | null;
+}
+
+export interface FinishActionOptions {
+  options: {
+    id: FinishActionEnum;
+    unavailable_reason: string | null;
+  }[];
+  command_path: string;
+}

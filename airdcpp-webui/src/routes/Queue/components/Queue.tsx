@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/context/AppStoreContext';
 import { hasAccess } from '@/utils/AuthUtils';
 import { SelectionCell, TableSelectionProvider } from '@/components/table/TableSelection';
+import FinishActionDialog from './FinishActionDialog';
 import QueueBulkMenu from './QueueBulkMenu';
 import { getModuleT } from '@/utils/TranslationUtils';
 import { setBundlePriority } from '@/services/api/QueueApi';
@@ -50,6 +51,9 @@ const PriorityCell: React.FC<
 > = ({ rowDataGetter, t }) => (
   <PriorityMenu item={rowDataGetter!()} prioAction={setBundlePriority} t={t!} />
 );
+
+// The action for finished downloads isn't available in the Windows application
+const WindowsActionIds = ['removeCompleted', 'divider', 'pause', 'resume'];
 
 const rowClassNameGetter = (rowData: API.QueueBundle) => {
   const isPaused =
@@ -90,6 +94,7 @@ const Queue: React.FC = () => {
 
   const session = useSession();
   const editAccess = hasAccess(session, API.AccessEnum.QUEUE_EDIT);
+  const isWindows = session.system_info.platform === API.PlatformEnum.WINDOWS;
 
   const emptyRowsNodeGetter = () => (
     <Message
@@ -113,6 +118,7 @@ const Queue: React.FC = () => {
               className="top left pointing"
               caption={translate('Actions...')}
               actions={QueueActionMenu}
+              ids={isWindows ? WindowsActionIds : undefined}
               header={translate('Queue actions')}
               triggerIcon="chevron up"
               button={true}
@@ -255,6 +261,7 @@ const Queue: React.FC = () => {
       </VirtualTable>
       <SourceDialog queueT={queueT} />
       <BundleFileDialog />
+      {!isWindows && <FinishActionDialog />}
     </TableSelectionProvider>
   );
 };

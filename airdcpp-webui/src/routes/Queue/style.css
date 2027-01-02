@@ -21,7 +21,6 @@
   color: green !important;
 }
 
-
 @media only screen and (min-width: 767px) {
   .source.modal td {
     max-width: 250px;
@@ -31,4 +30,30 @@
   .source.modal td:not(.user) {
     overflow-x: hidden;
   }
+}
+
+.finish-action-dialog .options > label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.finish-action-dialog .options > label.disabled {
+  cursor: default;
+}
+
+.finish-action-dialog .options .reason {
+  display: block;
+  font-size: 0.9em;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.finish-action-dialog .delay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }

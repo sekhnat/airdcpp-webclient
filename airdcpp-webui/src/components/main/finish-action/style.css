@@ -1,0 +1,31 @@
+.ui.message.finish-action-notice {
+  position: fixed;
+  z-index: 900;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 0 auto;
+  padding: 10px 15px;
+}
+
+.finish-action-notice .time {
+  font-weight: bold;
+}
+
+.finish-action-notice .ui.button {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+/* Above the table footers */
+.ui.button.finish-action-button {
+  position: fixed;
+  z-index: 900;
+  right: 12px;
+  bottom: 65px;
+  margin: 0;
+}

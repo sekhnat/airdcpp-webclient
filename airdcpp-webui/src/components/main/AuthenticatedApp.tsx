@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import * as React from 'react';
 
+import FinishActionNotice from '@/components/main/finish-action/FinishActionNotice';
 import Notifications from '@/components/main/notifications/Notifications';
 import { usingMobileLayout } from '@/utils/BrowserUtils';
 
@@ -50,6 +51,7 @@ const AuthenticatedApp: React.FC<AuthenticatedAppProps> = memo(function Authenti
   return (
     <div id="authenticated-app">
       <Notifications />
+      <FinishActionNotice />
       <MainLayout
         className="main-layout"
         urgencies={urgencies}

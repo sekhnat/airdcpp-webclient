@@ -52,11 +52,25 @@ export const QueueResumeAction = {
   handler: handleResume,
 };
 
+const handleFinishAction: UI.ActionHandler<void> = ({ navigate }) => {
+  return navigate('/queue/finish-action') as Promise<void>;
+};
+
+const QueueFinishAction = {
+  id: 'finishAction',
+  displayName: 'When downloads finish...',
+  access: API.AccessEnum.ADMIN,
+  icon: IconConstants.POWER,
+  handler: handleFinishAction,
+};
+
 const QueueActions: UI.ActionListType<void> = {
   removeCompleted: QueueRemoveCompletedAction,
   divider: MENU_DIVIDER,
   pause: QueuePauseAction,
   resume: QueueResumeAction,
+  finishDivider: MENU_DIVIDER,
+  finishAction: QueueFinishAction,
 };
 
 export const QueueActionModule = {

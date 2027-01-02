@@ -483,6 +483,16 @@
       "offlineMessage": "No connected hubs",
       "loading": "Loading"
     },
+    "finishAction": {
+      "theApplicationWillBeClosed": "The application will be closed",
+      "theComputerRunningTheApplicationWillBePoweredOff": "The computer running the application will be powered off",
+      "theCommandWillBeRun": "The command will be run",
+      "waitingForTheDownloadsToFinish": "Waiting for the downloads to finish",
+      "cancel": "Cancel",
+      "timeLeft": "No downloads, time left: {{time}}",
+      "minimize": "Minimize",
+      "showTheActionForFinishedDownloads": "Show the action for finished downloads"
+    },
     "sessionActions": "Session actions"
   },
   "hubs": {
@@ -613,7 +623,8 @@
       "recheckIntegrity": "Recheck integrity",
       "pauseForCustomTime": "Pause for custom time...",
       "forceConnectAll": "Force connect all",
-      "disconnectAll": "Disconnect all"
+      "disconnectAll": "Disconnect all",
+      "whenDownloadsFinish": "When downloads finish..."
     },
     "paused": "Paused",
     "lowest": "Lowest",
@@ -645,7 +656,17 @@
     "selectItem": "Select {{name}}",
     "removedSources": "Removed sources",
     "reason": "Reason",
-    "reAdd": "Re-add"
+    "reAdd": "Re-add",
+    "finishAction": {
+      "whenDownloadsFinish": "When downloads finish",
+      "doNothing": "Do nothing",
+      "closeTheApplication": "Close the application",
+      "powerOffTheComputerRunningTheApplication": "Power off the computer running the application",
+      "runACommand": "Run a command",
+      "waitingTimeMinutes": "Waiting time (minutes)",
+      "finishActionHelp": "The action is run once when nothing has been downloaded for the given time. It is cancelled if the application is restarted.",
+      "commandHelp": "Create an executable file {{path}} (for example a shell script) on the computer running the application. It must belong to the same user, and it may not be writable by others. For security reasons, it can not be created from here."
+    }
   },
   "transfers": {
     "table": {
