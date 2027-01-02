@@ -9,6 +9,7 @@
 
 #ifndef _WIN32
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -85,7 +86,7 @@ void resetSignals() {
 	}
 
 	sigset_t mask;
-	::sigemptyset(&mask);
+	sigemptyset(&mask); // Macro on macOS
 	::sigprocmask(SIG_SETMASK, &mask, nullptr);
 }
 
