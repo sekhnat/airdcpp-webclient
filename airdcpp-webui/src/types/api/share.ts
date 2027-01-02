@@ -73,3 +73,28 @@ export interface ShareRefreshQueueResult {
   task: { id: number } | null;
   result: RefreshQueueResultEnum;
 }
+
+export interface ShareStats {
+  total_file_count: number;
+  total_directory_count: number;
+  total_size: number;
+  unique_file_count: number;
+  lower_case_file_count: number;
+  average_name_length: number;
+  total_name_size: number;
+  average_file_age: number;
+  profile_count: number;
+  root_count: number;
+
+  total_searches: number;
+  total_searches_per_second: number;
+  auto_searches: number;
+  tth_searches: number;
+  unfiltered_recursive_searches_per_second: number;
+  filtered_searches: number;
+  recursive_searches: number;
+  recursive_searches_responded: number;
+  average_match_ms: number;
+  average_search_token_count: number;
+  average_search_token_length: number;
+}

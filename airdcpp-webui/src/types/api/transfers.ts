@@ -12,6 +12,13 @@ export interface TransferStats {
   queued_bytes: number;
 }
 
+export interface TransferredBytes {
+  session_downloaded: number;
+  session_uploaded: number;
+  start_total_downloaded: number;
+  start_total_uploaded: number;
+}
+
 export const enum TransferStatusEnum {
   WAITING = 'waiting',
   FINISHED = 'finished',

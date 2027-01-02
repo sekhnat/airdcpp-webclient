@@ -13,6 +13,7 @@ export default {
 
   TRANSFERRED_BYTES_URL: MODULE_URL + '/transferred_bytes',
   STATISTICS_URL: MODULE_URL + '/stats',
+  LIMITS_URL: MODULE_URL + '/limits',
 
   STATISTICS: 'transfer_statistics',
 

@@ -3,6 +3,8 @@ export default {
   HELP_URL: 'https://airdcpp-web.github.io/docs/',
   ISSUE_TRACKER_URL: 'https://github.com/airdcpp-web/airdcpp-webclient/issues',
   DBIP_URL: 'https://db-ip.com',
+  IP_SEARCH_URL:
+    'https://apps.db.ripe.net/db-web-ui/query?form_type=simple&full_query_string=&searchtext=',
 
   SPEEDTEST_URL: 'https://www.speedtest.net',
   PORTCHECK_URL: 'https://www.yougetsignal.com/tools/open-ports/',

@@ -41,6 +41,22 @@ export interface Hub {
   operator: boolean;
 }
 
+export interface HubStats {
+  total_users: number;
+  total_share: number;
+  unique_users: number;
+  adc_users: number;
+  nmdc_users: number;
+  active_users: number;
+  operators: number;
+  bots: number;
+  hidden_users: number;
+  adc_down_per_user: number;
+  adc_up_per_user: number;
+  nmdc_speed_per_user: number;
+  clients?: { name: string; count: number }[];
+}
+
 export interface HubCounts {
   share_size: number;
   user_count: number;

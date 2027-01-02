@@ -10,6 +10,7 @@ export default {
 
   BUNDLES_URL: MODULE_URL + '/bundles',
   FILES_URL: MODULE_URL + '/files',
+  CALCULATE_PRIORITIES_URL: MODULE_URL + '/bundles/calculate_priorities',
 
   BUNDLE_ADDED: 'queue_bundle_added',
   BUNDLE_REMOVED: 'queue_bundle_removed',

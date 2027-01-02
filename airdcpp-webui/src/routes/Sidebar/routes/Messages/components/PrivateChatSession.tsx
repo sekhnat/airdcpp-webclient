@@ -8,8 +8,7 @@ import { shareTempFile } from '@/services/api/ShareApi';
 import MenuConstants from '@/constants/MenuConstants';
 import { SessionChildProps } from '@/routes/Sidebar/components/types';
 import { useSession } from '@/context/AppStoreContext';
-import { buildChatCommands } from '@/routes/Sidebar/components/chat/commands/ChatCommands';
-import { clearPrivateChatMessages } from '@/services/api/PrivateChatApi';
+import { PrivateChatCommands } from '@/routes/Sidebar/components/chat/commands/PrivateChatCommands';
 import { PrivateChatAPIActions } from '@/actions/store/PrivateChatActions';
 import { PrivateChatStoreSelector } from '@/stores/session/privateChatSessionSlice';
 import { useSocket } from '@/context/SocketContext';
@@ -19,11 +18,6 @@ type PrivateChatSessionProps = SessionChildProps<
   UI.EmptyObject
   // UI.ChatActionList
 >;
-
-export const PrivateChatCommands = buildChatCommands(
-  API.AccessEnum.PRIVATE_CHAT_EDIT,
-  clearPrivateChatMessages,
-);
 
 const PrivateChatSession: React.FC<PrivateChatSessionProps> = ({
   sessionItem,

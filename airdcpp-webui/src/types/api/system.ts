@@ -35,6 +35,18 @@ export const enum FinishActionEnum {
   COMMAND = 'command',
 }
 
+// The values are null if they aren't available in the system
+export interface SystemResources {
+  os: string;
+  cpu: string | null;
+  system_uptime: number | null;
+  memory_total: number | null;
+  memory_available: number | null;
+  process_memory: number | null;
+  process_memory_peak: number | null;
+  process_cpu_time: number | null;
+}
+
 // Action that is run after the downloads have finished
 export interface FinishAction {
   action: FinishActionEnum;

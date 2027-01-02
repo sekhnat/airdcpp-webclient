@@ -24,8 +24,7 @@ import { SessionChildProps } from '@/routes/Sidebar/components/types';
 
 import { useSession } from '@/context/AppStoreContext';
 import { HubAPIActions } from '@/actions/store/HubActions';
-import { buildChatCommands } from '@/routes/Sidebar/components/chat/commands/ChatCommands';
-import { clearHubChatMessages } from '@/services/api/HubApi';
+import { HubChatCommands } from '@/routes/Sidebar/components/chat/commands/HubChatCommands';
 import { HubStoreSelector } from '@/stores/session/hubSessionSlice';
 
 import '../style.css';
@@ -40,11 +39,6 @@ const checkList = (sessionId: number) => {
 };
 
 type HubSessionProps = SessionChildProps<API.Hub, UI.EmptyObject>;
-
-export const HubChatCommands = buildChatCommands(
-  API.AccessEnum.HUBS_EDIT,
-  clearHubChatMessages,
-);
 
 const HubSession: React.FC<HubSessionProps> = ({ sessionItem, sessionT, baseUrl }) => {
   const [showList, setShowList] = useState(checkList(sessionItem.id));

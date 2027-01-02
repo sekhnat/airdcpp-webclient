@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 
 import { OnChangeHandlerFunc } from 'react-mentions';
+import { useLocation, useNavigate } from 'react-router';
 
 import * as UI from '@/types/ui';
 
@@ -9,10 +10,13 @@ import {
   removeSessionProperty,
   saveSessionProperty,
 } from '@/utils/BrowserUtils';
-import ChatCommandHandler from '../commands/ChatCommandHandler';
+import { handleChatCommand } from '../commands/ChatCommandHandler';
+import { isSecretCommand } from '../commands/ChatCommandUtils';
 
 import { useSocket } from '@/context/SocketContext';
-import { useSession } from '@/context/AppStoreContext';
+import { useAppStoreApi, useSession } from '@/context/AppStoreContext';
+import { useFormatter } from '@/context/FormatterContext';
+import { useSessionStoreApi } from '@/context/SessionStoreContext';
 
 const loadState = (sessionStorageKey: string) => {
   const text = loadSessionProperty(sessionStorageKey, '');
@@ -43,25 +47,28 @@ export const useMessageComposer = ({ chatController, t }: MessageComposerProps) 
   const session = useSession();
   const [inputText, setInputText] = React.useState('');
   const socket = useSocket();
+  const formatter = useFormatter();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const sessionStoreApi = useSessionStoreApi();
+  const appStoreApi = useAppStoreApi();
 
-  const handleCommand = (commandText: string) => {
-    let command, params;
-
-    {
-      // Parse the command
-      const whitespace = commandText.indexOf(' ');
-      if (whitespace === -1) {
-        command = commandText.substring(1);
-      } else {
-        command = commandText.substring(1, whitespace);
-        params = commandText.substring(whitespace + 1);
-      }
-    }
-
-    ChatCommandHandler(chatController).handle(command, params, {
+  // Returns false if the text should be sent
+  const handleCommand = (text: string) => {
+    const { chatApi, chatCommands, chatSession, hubUrl } = chatController;
+    return handleChatCommand(text, {
+      chatApi,
+      chatCommands,
+      chatSession,
+      hubUrl,
       t,
       socket,
       session,
+      formatter,
+      location,
+      navigate,
+      sessionStore: sessionStoreApi.getState(),
+      appStore: appStoreApi.getState(),
     });
   };
 
@@ -70,7 +77,9 @@ export const useMessageComposer = ({ chatController, t }: MessageComposerProps) 
       chatController.chatSession,
       chatController.sessionType,
     );
-    saveState(newText, storageKey);
+
+    // Don't save passwords
+    saveState(isSecretCommand(newText) ? '' : newText, storageKey);
     setInputText(newText);
   };
 
@@ -117,16 +126,13 @@ export const useMessageComposer = ({ chatController, t }: MessageComposerProps) 
     // This will also prevent sending empty messages
     const textTrimmed = inputText.replace(/\s+$/, '');
 
-    if (textTrimmed) {
-      if (textTrimmed.startsWith('/')) {
-        handleCommand(textTrimmed);
-      }
+    // Clear the text first as the command may open another chat
+    updateText('');
 
-      // Commands will be sent as well because of API hooks (the API will detect those and handle accordingly)
+    // Unknown commands are sent for the extensions, the API won't send them to other users
+    if (textTrimmed && !handleCommand(textTrimmed)) {
       handleSend(textTrimmed);
     }
-
-    updateText('');
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {

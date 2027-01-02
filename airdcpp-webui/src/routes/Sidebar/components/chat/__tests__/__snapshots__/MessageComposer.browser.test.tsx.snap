@@ -4,12 +4,48 @@ exports[`Message composer > Chat commands > should handle help 1`] = `
 {
   "owner": "session:4",
   "severity": "info",
-  "text": "
-	Chat commands
+  "text": "Chat commands
 
-	/clear - Clear message cache
-	/me - Send message in third person
-",
+Chat
+	/clear, /cls - Clear message cache
+	/me <message> - Send message in third person
+	/close - Close the chat
+
+Search and users
+	/search <text> - Search for files
+	/whois <ip> - Open the public information about an IP address (RIPE)
+
+Limits
+	/slots <number> - Set the number of upload slots
+	/extraslots <number> - Set the number of extra slots for small files
+	/smallfilesize <KiB> - Set the maximum size of small files
+	/upload <KiB/s> - Set the upload limit (0 = no limit)
+	/download <KiB/s> - Set the download limit (0 = no limit)
+
+Status
+	/away - Turn the away mode on or off
+	/connection, /conn - Show the connectivity settings
+	/speed - Show the current transfer speeds
+	/ratio, /r [pub] - Show the total amount of uploaded and downloaded data
+	/uptime [pub] - Show the uptime of the application and the system
+	/stats, /prvstats [pub] - Show information about the application and the system
+	/clientstats - Show statistics about the users of the hubs
+	/version - Show the application version
+	/info - Show information about the system
+	/df, /dfs [pub] - Show the total disk space
+	/disks, /di - Show the space of each disk
+
+Share and hashing
+	/refresh [incoming|directory] - Refresh the whole share, incoming directories or a directory
+	/optimizedb - Remove unused entries from the hash database
+	/verifydb - Optimize the hash database and check its integrity
+	/sharestats - Show statistics about the share and incoming searches
+	/dbstats - Show technical statistics about the hash database
+
+Queue and logs
+	/calcprio - Calculate the automatic priorities of the queue
+
+The results are visible only to you. Add "pub" after the commands that support it to send the result to the chat.",
   "type": "private",
 }
 `;
@@ -24,12 +60,6 @@ exports[`Message composer > Chat messages > third person 1`] = `
 {
   "text": "Test message third person",
   "third_person": true,
-}
-`;
-
-exports[`Message composer > Chat messages > third person 2`] = `
-{
-  "text": "/me Test message third person",
 }
 `;
 

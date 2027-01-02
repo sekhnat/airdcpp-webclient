@@ -30,6 +30,6 @@ export interface LogSearchResult {
 }
 
 export type LogFindData =
-  | { type: 'hub'; hub_url: string }
+  | { type: 'hub' | 'hub_status'; hub_url: string }
   | { type: 'user'; user: HintedUserBase }
   | { type: 'system' | 'downloads' | 'uploads' };

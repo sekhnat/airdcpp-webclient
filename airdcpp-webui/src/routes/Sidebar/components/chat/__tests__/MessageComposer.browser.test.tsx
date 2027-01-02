@@ -9,6 +9,7 @@ import * as API from '@/types/api';
 import { getMockServer, MockServer } from '@/tests/mocks/mock-server';
 import { MessageComposer } from '../MessageComposer';
 import { useTranslation } from 'react-i18next';
+import { MemoryRouter } from 'react-router';
 import { buildChatCommands } from '../commands/ChatCommands';
 import { VIEW_FIXED_HEIGHT } from '@/tests/render/test-containers';
 import { waitFor } from '@testing-library/dom';
@@ -77,7 +78,9 @@ describe('Message composer', () => {
     };
 
     const renderData = renderDataNode(
-      <MessageComposerLayoutTest />,
+      <MemoryRouter>
+        <MessageComposerLayoutTest />
+      </MemoryRouter>,
       commonData,
       VIEW_FIXED_HEIGHT,
     );
@@ -143,11 +146,10 @@ describe('Message composer', () => {
         expect(messageInput).toHaveValue('');
       });
       await waitFor(() => {
-        expect(mockChatApi.sendChatMessage).toHaveBeenCalledTimes(2);
+        expect(mockChatApi.sendChatMessage).toHaveBeenCalledTimes(1);
       });
 
       expect(mockChatApi.sendChatMessage.mock.calls[0][2]).toMatchSnapshot();
-      expect(mockChatApi.sendChatMessage.mock.calls[1][2]).toMatchSnapshot();
     });
   });
 
@@ -179,6 +181,33 @@ describe('Message composer', () => {
       await userEvent.keyboard('{Enter}');
 
       expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    test('should pass only unknown commands to extensions', async () => {
+      const { getByRole, mockChatApi, userEvent } = await renderLayout();
+      const messageInput = getByRole('textbox');
+
+      await userEvent.type(messageInput, '/clear{Enter}');
+      await userEvent.type(messageInput, '/extension command{Enter}');
+
+      await waitFor(() => expect(mockChatApi.sendChatMessage).toHaveBeenCalledTimes(1));
+      expect(mockChatApi.sendChatMessage.mock.calls[0][2]).toEqual({
+        text: '/extension command',
+      });
+    });
+
+    test('should not save passwords', async () => {
+      const { getByRole, userEvent } = await renderLayout();
+      const messageInput = getByRole('textbox');
+      const getSaved = () =>
+        sessionStorage.getItem('last_message_mock_session_type_test-session');
+
+      await userEvent.type(messageInput, '/passwor');
+      expect(getSaved()).toContain('/passwor');
+
+      await userEvent.type(messageInput, 'd secret');
+      expect(messageInput).toHaveValue('/password secret');
+      expect(getSaved()).toBeNull();
     });
   });
 
