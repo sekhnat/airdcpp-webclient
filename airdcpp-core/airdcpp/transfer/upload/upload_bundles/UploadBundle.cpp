@@ -38,7 +38,8 @@ UploadBundle::~UploadBundle() {
 }
 
 void UploadBundle::addUploadedSegment(int64_t aSize) noexcept {
-	dcassert(aSize + uploadedSegments <= size);
+	// The value reported by the downloader may already include data of the running uploads
+	// (it can't be used for detecting errors in here)
 	if (singleUser && aSize + uploadedSegments <= size) {
 		uploadedSegments += aSize;
 		currentUploaded -= aSize;
