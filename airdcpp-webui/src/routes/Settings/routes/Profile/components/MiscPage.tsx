@@ -5,6 +5,7 @@ import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
 import { SettingPageProps } from '@/routes/Settings/types';
+import { getSettingFieldHandler } from '@/routes/Settings/utils/SettingFieldUtils';
 import { FormFieldSettingHandler } from '@/components/form/Form';
 import { Trans } from 'react-i18next';
 import { toFormI18nKey } from '@/utils/FormUtils';
@@ -12,9 +13,24 @@ import { useSession } from '@/context/AppStoreContext';
 
 import '../style.css';
 
+const Help = {
+  favorite_fast_users_speed: '0 = disabled',
+  nmdc_passive_search:
+    'Results are received through the hub. Other users in passive mode are unable to send them.',
+};
+
 const FieldOptionGetter = (moduleT: UI.ModuleTranslator) => {
+  const defaultHandler = getSettingFieldHandler(moduleT, {
+    help: Help,
+    disabled: {
+      disconnect_offline_skip_favorites: ({ disconnect_offline_users }) =>
+        !disconnect_offline_users,
+    },
+  });
+
   const onFieldSetting: FormFieldSettingHandler = (id, fieldOptions, formValue) => {
-    //const { toI18nKey } = this.props.moduleT;
+    defaultHandler(id, fieldOptions, formValue);
+
     if (id === 'nmdc_encoding') {
       fieldOptions.help = (
         <Trans
@@ -50,21 +66,25 @@ const FieldOptionGetter = (moduleT: UI.ModuleTranslator) => {
 const Entry = [
   'auto_follow_redirects',
   'disconnect_offline_users',
+  'disconnect_offline_skip_favorites',
   'disconnect_hubs_noreg',
+  'favorite_fast_users_speed',
   'min_search_interval',
+  'nmdc_passive_search',
 ];
+
+const EntryWithEncoding = [...Entry, 'nmdc_encoding'];
 
 const MiscPage: React.FC<SettingPageProps> = ({ moduleT }) => {
   const { system_info: systemInfo } = useSession();
   // The locale-specific system encoding is used on Windows by default
   // while other system use UTF-8
-  if (systemInfo.platform !== API.PlatformEnum.WINDOWS) {
-    Entry.push('nmdc_encoding');
-  }
+  const keys =
+    systemInfo.platform !== API.PlatformEnum.WINDOWS ? EntryWithEncoding : Entry;
 
   return (
     <div>
-      <RemoteSettingForm keys={Entry} onFieldSetting={FieldOptionGetter(moduleT)} />
+      <RemoteSettingForm keys={keys} onFieldSetting={FieldOptionGetter(moduleT)} />
     </div>
   );
 };

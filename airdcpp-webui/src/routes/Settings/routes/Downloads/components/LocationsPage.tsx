@@ -9,13 +9,24 @@ import RemoteSettingForm from '@/routes/Settings/components/RemoteSettingForm';
 import FavoriteDirectoryTable from '@/routes/Settings/routes/Downloads/components/FavoriteDirectoryTable';
 import LayoutHeader from '@/components/semantic/LayoutHeader';
 import { SettingPageProps } from '@/routes/Settings/types';
+import { getSettingFieldHandler } from '@/routes/Settings/utils/SettingFieldUtils';
 import IconConstants from '@/constants/IconConstants';
 
-const Entry = ['download_directory'];
+const Entry = ['download_directory', 'download_path_remote_date'];
+
+const Help = {
+  download_path_remote_date:
+    'The current time is used if this is disabled or if the date is not known',
+};
 
 const LocationsPage: React.FC<SettingPageProps> = ({ moduleT }) => (
   <div>
-    <RemoteSettingForm keys={Entry} />
+    <RemoteSettingForm
+      keys={Entry}
+      onFieldSetting={getSettingFieldHandler(moduleT, {
+        help: Help,
+      })}
+    />
 
     <Message
       description={

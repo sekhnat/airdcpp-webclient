@@ -7,6 +7,7 @@ import IconConstants from '@/constants/IconConstants';
 
 import { IncomingConnectionModeEnum } from '@/constants/SettingConstants';
 import { FormFieldSettingHandler } from '@/components/form/Form';
+import { getSettingFieldHandler } from '@/routes/Settings/utils/SettingFieldUtils';
 
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
@@ -48,6 +49,12 @@ class ProtocolPage extends Component<ProtocolPageProps> {
     if (!protocolEnabled && id.indexOf('connection_auto') === 0) {
       fieldOptions.disabled = true;
     }
+
+    getSettingFieldHandler(this.props.moduleT, {
+      help: {
+        connection_update_ip_hourly: 'The address is requested from checkip.dyndns.org',
+      },
+    })(id, fieldOptions, formValue);
   };
 
   onSettingValuesReceived = (settings: API.SettingValueMap) => {

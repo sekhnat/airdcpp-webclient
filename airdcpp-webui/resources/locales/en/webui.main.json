@@ -765,7 +765,8 @@
       "hubCommands": "Hub commands",
       "autoSearch": "Auto search",
       "filelistRules": "Filelist rules",
-      "highlights": "Highlights"
+      "highlights": "Highlights",
+      "slowSources": "Slow sources"
     },
     "advanced": "Advanced",
     "noUnsavedChanges": "No unsaved changes",
@@ -802,7 +803,10 @@
         "protocolAutoValuesNote": "Connectivity auto detection is currently enabled; setting values listed on this page are not being used"
       },
       "v4": {
-        "protocolAutoValuesNote": "Connectivity auto detection is currently enabled; setting values listed on this page are not being used"
+        "protocolAutoValuesNote": "Connectivity auto detection is currently enabled; setting values listed on this page are not being used",
+        "form": {
+          "connectionUpdateIpHourlyHelp": "The address is requested from checkip.dyndns.org"
+        }
       }
     },
     "profile": {
@@ -822,7 +826,9 @@
       },
       "miscellaneous": {
         "form": {
-          "nmdcEncodingHelp": "<0>Encoding setting is only used in NMDC hubs. ADC hubs will always use UTF-8 encoding.<1></1><2></2><3>Commonly used values:<1><0>Central Europe: cp1250</0><1>Cyrillic: cp1251</1><2>Western Europe: cp1252</2><3>Greek: cp1253</3><4>Turkish: cp1254</4><5>Hebrew: cp1256</5></1></3></0>"
+          "nmdcEncodingHelp": "<0>Encoding setting is only used in NMDC hubs. ADC hubs will always use UTF-8 encoding.<1></1><2></2><3>Commonly used values:<1><0>Central Europe: cp1250</0><1>Cyrillic: cp1251</1><2>Western Europe: cp1252</2><3>Greek: cp1253</3><4>Turkish: cp1254</4><5>Hebrew: cp1256</5></1></3></0>",
+          "favoriteFastUsersSpeedHelp": "0 = disabled",
+          "nmdcPassiveSearchHelp": "Results are received through the hub. Other users in passive mode are unable to send them."
         }
       },
       "hubCommands": {
@@ -1022,7 +1028,10 @@
         "cloneFromAnExistingProfile": "Clone from an existing profile"
       },
       "sharingOptions": {
-        "skiplist": "Skiplist"
+        "skiplist": "Skiplist",
+        "form": {
+          "shareNoTempFilesHelp": "Files such as .tmp, .bak, .!ut and .dctmp. Applied when the share is refreshed."
+        }
       },
       "hashing": {
         "hashDatabase": "Hash database",
@@ -1039,10 +1048,16 @@
         "connectionSpeedNote": "Please be as accurate as possible and set the ACTUAL speed of your connection. You may use an online tester, such as <speedtest>{{name}}</speedtest>, to test your speed."
       },
       "uploadLimits": {
-        "manuallySet": "Manually set"
+        "manuallySet": "Manually set",
+        "form": {
+          "uploadPartialSlotsHelp": "Only used if partial file sharing is enabled"
+        }
       },
       "downloadLimits": {
-        "manuallySet": "Manually set"
+        "manuallySet": "Manually set",
+        "form": {
+          "downloadConnectionsSecondHelp": "0 = no limit. Hubs may disconnect you if the value is too high."
+        }
       }
     },
     "downloads": {
@@ -1053,7 +1068,8 @@
         "path": "Path",
         "form": {
           "pathName": "Path",
-          "nameName": "Name"
+          "nameName": "Name",
+          "downloadPathRemoteDateHelp": "The current time is used if this is disabled or if the date is not known"
         },
         "addFavoriteDirectory": "Add favorite directory",
         "editFavoriteDirectory": "Edit favorite directory"
@@ -1063,7 +1079,13 @@
       },
       "priorities": {
         "filePriorities": "File priorities",
-        "highPriorityFiles": "High priority files"
+        "highPriorityFiles": "High priority files",
+        "form": {
+          "prioHighestSizeHelp": "Size limits are only used for files that are added in the queue later (0 = disabled)",
+          "prioLowestRestHelp": "Auto priority is not used for the files if this is enabled",
+          "prioAutoFilesHelp": "Files in directory bundles that are using auto priority"
+        },
+        "autoPriority": "Auto priority"
       },
       "searchTypes": {
         "name": "Name",
@@ -1080,7 +1102,13 @@
       "downloadOptions": {
         "segments": "Segments",
         "compression": "Compression",
-        "buffers": "Buffers"
+        "buffers": "Buffers",
+        "form": {
+          "recentBundleHoursHelp": "Sources for recent bundles are searched for more often (0 = disabled)",
+          "keepFilelistsHelp": "The downloaded filelists of other users are deleted only when the application is closed",
+          "segmentsManualHelp": "The number of segments is based on the file size by default",
+          "segmentsMaxHelp": "Only used for files that are added in the queue later"
+        }
       },
       "filelistRules": {
         "actions": {
@@ -1109,7 +1137,8 @@
           "destinationHelp": "Name of the directory for the results in the filelist. Rules may use the same directory, and the results of the ones using the name Discard are not shown.",
           "commentName": "Comment",
           "autoQueueName": "Download the matching files automatically",
-          "enabledName": "Enabled"
+          "enabledName": "Enabled",
+          "filelistCompareSkipSizeHelp": "0 = show all directories"
         },
         "rules": "Rules",
         "noRules": "No rules",
@@ -1124,7 +1153,19 @@
         "fileName": "File name",
         "directoryName": "Directory name",
         "fullPath": "Full path",
-        "rulesHelp": "The rules (also known as ADL search) are used for finding content from the filelists of other users when the lists are opened. The results are shown in separate directories in the list."
+        "rulesHelp": "The rules (also known as ADL search) are used for finding content from the filelists of other users when the lists are opened. The results are shown in separate directories in the list.",
+        "comparingFilelists": "Comparing filelists"
+      },
+      "slowSources": {
+        "form": {
+          "slowDisconnectDefaultHelp": "The default value for new bundles. It can be changed for each bundle from the menu of the queue.",
+          "slowDisconnectMinFileSizeHelp": "0 = all files",
+          "slowDisconnectMinBundleSpeedHelp": "0 = always",
+          "slowRemoveSpeedHelp": "Slower sources are removed from the queue instead of only being disconnected (0 = never remove)"
+        },
+        "slowSourcesNote": "Downloads are disconnected only if they meet all the conditions below and there are at least two online users having files of the bundle. This allows downloading the files from faster users.",
+        "disconnecting": "Disconnecting",
+        "removing": "Removing"
       }
     },
     "browserSpecificNote": "Settings listed on this page are browser-specific",
@@ -1214,6 +1255,11 @@
         "previewText": "This is a message with {{pattern}} in the text",
         "highlightsHelp": "The rules are used for changing the color and style of matching text in chat messages and tables. If there are several matching rules, the first one is used. The rules are shared by all users of this client.",
         "theRuleWasNotFound": "The rule was not found"
+      },
+      "appearance": {
+        "form": {
+          "showUserCountriesHelp": "The country is found out from the IP address by using a database that is downloaded from geoip.airdcpp.net"
+        }
       }
     }
   },

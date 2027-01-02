@@ -8,6 +8,7 @@ const Entry = [
   'connection_mode_v4',
   'connection_ip_v4',
   'connection_update_ip_v4',
+  'connection_update_ip_hourly',
   'connection_ip_override_v4',
 ];
 

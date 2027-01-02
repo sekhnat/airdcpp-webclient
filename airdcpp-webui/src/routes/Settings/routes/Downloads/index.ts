@@ -7,6 +7,7 @@ import SkippingOptionsPage from './components/SkippingOptionsPage';
 import SearchMatchingPage from './components/SearchMatchingPage';
 import DownloadOptionsPage from './components/DownloadOptionsPage';
 import PrioritiesPage from './components/PrioritiesPage';
+import SlowSourcesPage from './components/SlowSourcesPage';
 import SearchTypesPage from './components/SearchTypesPage';
 import AutoSearchPage from './components/AutoSearchPage';
 import FilelistRulesPage from './components/FilelistRulesPage';
@@ -43,6 +44,11 @@ const Downloads: RootSectionType = {
       title: 'Priorities',
       url: 'priorities',
       component: PrioritiesPage,
+    },
+    {
+      title: 'Slow sources',
+      url: 'slow-sources',
+      component: SlowSourcesPage,
     },
     {
       title: 'Search types',
