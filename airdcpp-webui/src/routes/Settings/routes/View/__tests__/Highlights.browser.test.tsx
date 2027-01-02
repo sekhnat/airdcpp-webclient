@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { waitFor } from '@testing-library/dom';
+import { waitFor, within } from '@testing-library/dom';
 import { useTranslation } from 'react-i18next';
 
 import * as API from '@/types/api';
@@ -239,5 +239,103 @@ describe('Highlights', () => {
 
     expect(queryByRole('button', { name: 'Add rule' })).toBeNull();
     expect(queryByRole('button', { name: pattern })).toBeNull();
+  });
+
+  describe('import', () => {
+    const createFile = (content: string) =>
+      new File([content], 'DCPlusPlus.xml', { type: 'text/xml' });
+
+    const SettingsFile = createFile(`<DCPlusPlus>
+      <Settings><Password>SECRET</Password></Settings>
+      <Highlights>
+        <Highlight Match="first" Bold="1"/>
+        <Highlight Match="second" Context="2" HasFgColor="1" FgColor="255"/>
+        <Highlight Match="$ts$" Bold="1"/>
+        <Highlight Match="${pattern}" Bold="1" HasFgColor="1" FgColor="255"/>
+      </Highlights>
+    </DCPlusPlus>`);
+
+    const openDialog = async (file: File, rules?: API.HighlightRule[]) => {
+      const renderResult = await renderLayout(rules);
+      const { findByRole, findByLabelText, userEvent } = renderResult;
+      await userEvent.click(await findByRole('button', { name: 'Import rules' }));
+
+      const importButton = await findByRole('button', { name: 'Import' });
+      expect(importButton).toBeDisabled();
+      await userEvent.upload(await findByLabelText(/^Settings file/), file);
+      return { ...renderResult, importButton };
+    };
+
+    const FirstRule = {
+      ...HighlightRuleChatResponse,
+      pattern: 'first',
+      color: null,
+    };
+
+    test('should add the selected rules', async () => {
+      const renderResult = await openDialog(SettingsFile);
+      const { findByText, findByRole, importButton, userEvent } = renderResult;
+
+      expect(await findByText('first')).toHaveStyle({ fontWeight: '700' });
+      await findByText('Times and nicks of messages can not be highlighted');
+      await findByText('The rule exists already');
+
+      const dialog = await findByRole('dialog');
+      expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2);
+      expect(within(dialog).getByRole('checkbox', { name: 'first' })).toBeChecked();
+
+      const second = within(dialog).getByRole('checkbox', { name: 'second' });
+      expect(second).toBeChecked();
+      await userEvent.click(second);
+      await waitFor(() => expect(second).not.toBeChecked());
+      await userEvent.click(importButton);
+
+      const rules = await getSavedRules(renderResult);
+      expect(rules).toEqual([...HighlightRuleListResponse, FirstRule]);
+      expect(JSON.stringify(rules)).not.toContain('SECRET');
+      await waitClosed(renderResult);
+    });
+
+    test('should require a selection', async () => {
+      const { findByRole, importButton, userEvent } = await openDialog(
+        createFile('<D><Highlights><Highlight Match="first" Bold="1"/></Highlights></D>'),
+      );
+      await waitFor(() => expect(importButton).toBeEnabled());
+
+      await userEvent.click(await findByRole('checkbox', { name: 'first' }));
+      await waitFor(() => expect(importButton).toBeDisabled());
+    });
+
+    test.each([
+      ['<DCPlusPlus/>', 'There are no highlight rules in the file'],
+      ['not xml', 'The file is not a valid settings file'],
+    ])('should handle the file %s', async (content, message) => {
+      const { findByText, importButton } = await openDialog(createFile(content));
+      await findByText(message);
+      expect(importButton).toBeDisabled();
+    });
+
+    test('should limit the number of rules', async () => {
+      const rules = Array.from({ length: 199 }, (_, index) => ({
+        ...HighlightRuleChatResponse,
+        pattern: `rule${index}`,
+      }));
+      const { findByText, importButton, userEvent, onSave } = await openDialog(
+        SettingsFile,
+        rules,
+      );
+      await waitFor(() => expect(importButton).toBeEnabled());
+      await userEvent.click(importButton);
+      await findByText('There can be at most 200 rules');
+      expect(onSave).not.toHaveBeenCalled();
+    });
+  });
+
+  test('should not show the import without permission', async () => {
+    const { findByText, queryByRole } = await renderLayout(HighlightRuleListResponse, [
+      API.AccessEnum.SETTINGS_VIEW,
+    ]);
+    await findByText(pattern);
+    expect(queryByRole('button', { name: 'Import rules' })).toBeNull();
   });
 });

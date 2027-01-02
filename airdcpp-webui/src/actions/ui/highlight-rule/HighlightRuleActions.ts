@@ -52,6 +52,10 @@ const handleCreate: UI.ActionHandler<void> = ({ navigate }) => {
   navigate('rules');
 };
 
+const handleImport: UI.ActionHandler<void> = ({ navigate }) => {
+  navigate('import');
+};
+
 const handleEdit: Handler = ({ itemData, navigate }) => {
   navigate(`rules/${itemData.id}`);
 };
@@ -66,6 +70,14 @@ export const HighlightRuleCreateAction = {
   access: API.AccessEnum.SETTINGS_EDIT,
   icon: IconConstants.CREATE,
   handler: handleCreate,
+};
+
+export const HighlightRuleImportAction = {
+  id: 'import',
+  displayName: 'Import rules',
+  access: API.AccessEnum.SETTINGS_EDIT,
+  icon: IconConstants.DOWNLOAD,
+  handler: handleImport,
 };
 
 const HighlightRuleActions: UI.ActionListType<HighlightRuleItem> = {

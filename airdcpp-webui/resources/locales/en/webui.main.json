@@ -1466,6 +1466,7 @@
       "highlights": {
         "actions": {
           "addRule": "Add rule",
+          "importRules": "Import rules",
           "edit": "Edit",
           "moveUp": "Move up",
           "moveDown": "Move down",
@@ -1525,7 +1526,23 @@
         "textForTestingTheRule": "Text for testing the rule",
         "previewText": "This is a message with {{pattern}} in the text",
         "highlightsHelp": "The rules are used for changing the color and style of matching text in chat messages and tables. If there are several matching rules, the first one is used. The rules are shared by all users of this client.",
-        "theRuleWasNotFound": "The rule was not found"
+        "theRuleWasNotFound": "The rule was not found",
+        "importRules": "Import rules",
+        "import": "Import",
+        "thereAreNoHighlightRulesInTheFile": "There are no highlight rules in the file",
+        "theRuleExistsAlready": "The rule exists already",
+        "theColumnOfTheUserListIsNotSupported": "The column of the user list is not supported",
+        "theFileIsNotAValidSettingsFile": "The file is not a valid settings file",
+        "thePatternIsEmpty": "The pattern is empty",
+        "thePatternIsInvalid": "The pattern is invalid",
+        "thePatternIsTooLong": "The pattern is too long",
+        "theRegularExpressionIsNotSupportedByBrowsers": "The regular expression is not supported by browsers",
+        "theRuleHasNoEffectsThatCouldBeImported": "The rule has no effects that could be imported",
+        "timesAndNicksOfMessagesCanNotBeHighlighted": "Times and nicks of messages can not be highlighted",
+        "unknownRuleType": "Unknown rule type",
+        "settingsFileOfTheDesktopClientDcPlusPlusXml": "Settings file of the desktop client (DCPlusPlus.xml)",
+        "importHelp": "The file is only read by your browser, and nothing else than the selected rules is saved. The rules are added after the existing ones.",
+        "tooManyRules": "There can be at most {{max}} rules"
       },
       "appearance": {
         "form": {

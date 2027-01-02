@@ -6,6 +6,7 @@ import {
   HighlightRuleActionMenu,
   HighlightRuleActionModule,
   HighlightRuleCreateAction,
+  HighlightRuleImportAction,
 } from '@/actions/ui/highlight-rule';
 import ActionButton from '@/components/ActionButton';
 import { ActionMenu } from '@/components/action-menu';
@@ -24,6 +25,7 @@ import { hasAccess } from '@/utils/AuthUtils';
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
+import HighlightImportDialog from './HighlightImportDialog';
 import HighlightRuleDialog, {
   ContextCaptions,
   UserPropertyCaptions,
@@ -130,6 +132,10 @@ const HighlightRuleList: React.FC<HighlightRuleListProps> = ({ moduleT }) => {
         action={HighlightRuleCreateAction}
         moduleData={HighlightRuleActionModule}
       />
+      <ActionButton
+        action={HighlightRuleImportAction}
+        moduleData={HighlightRuleActionModule}
+      />
       {!rules.length ? (
         <Message title={translate('No rules')} />
       ) : (
@@ -158,6 +164,7 @@ const HighlightRuleList: React.FC<HighlightRuleListProps> = ({ moduleT }) => {
         </table>
       )}
       <HighlightRuleDialog moduleT={moduleT} />
+      <HighlightImportDialog moduleT={moduleT} />
     </div>
   );
 };
