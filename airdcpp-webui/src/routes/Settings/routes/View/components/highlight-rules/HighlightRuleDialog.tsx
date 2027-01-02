@@ -68,6 +68,12 @@ const Fields: UI.FormFieldDefinition[] = [
     help: 'The name of the item is matched in filelists and search results',
   },
   createFlag('whole_line', 'Color the whole chat message'),
+  createFlag('notify', 'Show a popup for matching chat messages'),
+  createFlag(
+    'sound',
+    'Play a sound for matching chat messages',
+    'The sound can be changed from the notification settings',
+  ),
   {
     key: 'user_property',
     title: 'Match in user lists',
@@ -103,6 +109,8 @@ const DEFAULT_RULE: API.HighlightRule = {
   case_sensitive: false,
   whole_word: false,
   whole_line: false,
+  notify: false,
+  sound: false,
   contexts: [API.HighlightRuleContextEnum.CHAT],
   user_property: API.HighlightRuleUserPropertyEnum.NICK,
   color: '#db2828',
@@ -194,7 +202,7 @@ const HighlightRuleDialog: React.FC<Props> = ({ moduleT, params }) => {
         defaultColor: id === 'color' ? '#000000' : '#ffffff',
         resetCaption: moduleT.translate('Use default'),
       };
-    } else if (id === 'whole_line') {
+    } else if (id === 'whole_line' || id === 'notify' || id === 'sound') {
       fieldOptions.disabled = !hasContext(API.HighlightRuleContextEnum.CHAT);
     } else if (id === 'user_property') {
       fieldOptions.disabled = !hasContext(API.HighlightRuleContextEnum.USER);

@@ -77,6 +77,21 @@ export const findRowHighlightRule = <RowDataT>(
   )?.rule;
 };
 
+// Find out whether any of the matching rules wants to show notifications
+export const findMessageNotifications = (
+  text: string,
+  rules: UI.CompiledHighlightRule[],
+) => {
+  const matching = rules
+    .filter(({ rule }) => rule.notify || rule.sound)
+    .filter((compiledRule) => matches(text, compiledRule));
+
+  return {
+    notify: matching.some(({ rule }) => rule.notify),
+    sound: matching.some(({ rule }) => rule.sound),
+  };
+};
+
 interface TextHighlights {
   // The matching parts in the order of their position
   ranges: UI.HighlightRange[];

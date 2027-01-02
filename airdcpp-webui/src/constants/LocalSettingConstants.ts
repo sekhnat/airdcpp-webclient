@@ -1,6 +1,8 @@
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
+import { SoundEnum, SoundOptions } from '@/utils/SoundUtils';
+
 export const enum LocalSettings {
   NOTIFY_MENTION = 'notify_mention_my_nick',
   NOTIFY_PM_USER = 'notify_pm_user',
@@ -11,9 +13,21 @@ export const enum LocalSettings {
 
   NOTIFY_FAVORITE_USERS = 'notify_favorite_users',
 
+  NOTIFY_HUB_CONNECTION = 'notify_hub_connection',
+
   NOTIFY_EVENTS_INFO = 'notify_events_info',
   NOTIFY_EVENTS_WARNING = 'notify_events_warning',
   NOTIFY_EVENTS_ERROR = 'notify_events_error',
+
+  SOUND_VOLUME = 'sound_volume',
+  SOUND_MENTION = 'sound_mention',
+  SOUND_PM = 'sound_pm',
+  SOUND_HIGHLIGHT = 'sound_highlight',
+  SOUND_BUNDLE_FINISHED = 'sound_bundle_finished',
+  SOUND_BUNDLE_ERROR = 'sound_bundle_error',
+  SOUND_FAVORITE_USER = 'sound_favorite_user',
+  SOUND_HUB_CONNECTED = 'sound_hub_connected',
+  SOUND_HUB_DISCONNECTED = 'sound_hub_disconnected',
 
   UNREAD_LABEL_DELAY = 'unread_label_delay',
   BACKGROUND_IMAGE_URL = 'background_image_url',
@@ -26,6 +40,18 @@ export const enum LocalSettings {
 type LocalFormFieldDefinition = UI.FormFieldDefinition & {
   default_value: UI.FormValueBase;
 };
+
+const createSoundDefinition = (
+  key: LocalSettings,
+  title: string,
+  defaultValue: string = SoundEnum.NONE,
+): LocalFormFieldDefinition => ({
+  key,
+  title,
+  type: API.SettingTypeEnum.STRING,
+  options: SoundOptions,
+  default_value: defaultValue,
+});
 
 export const LocalSettingDefinitions: LocalFormFieldDefinition[] = [
   {
@@ -65,6 +91,12 @@ export const LocalSettingDefinitions: LocalFormFieldDefinition[] = [
     title: 'Favorite users coming online',
   },
   {
+    key: LocalSettings.NOTIFY_HUB_CONNECTION,
+    type: API.SettingTypeEnum.BOOLEAN,
+    default_value: false,
+    title: 'Hubs being connected or disconnected',
+  },
+  {
     key: LocalSettings.NOTIFY_EVENTS_INFO,
     type: API.SettingTypeEnum.BOOLEAN,
     default_value: false,
@@ -82,6 +114,30 @@ export const LocalSettingDefinitions: LocalFormFieldDefinition[] = [
     default_value: true,
     title: 'Error events',
   },
+  {
+    key: LocalSettings.SOUND_VOLUME,
+    type: API.SettingTypeEnum.NUMBER,
+    default_value: 50,
+    min: 0,
+    max: 100,
+    title: 'Volume (%)',
+  },
+  createSoundDefinition(LocalSettings.SOUND_MENTION, 'Mentions of my nick'),
+  createSoundDefinition(LocalSettings.SOUND_PM, 'Private messages (users)'),
+  // Enabled separately for each rule
+  createSoundDefinition(
+    LocalSettings.SOUND_HIGHLIGHT,
+    'Highlight rules that have sounds enabled',
+    SoundEnum.CHIME,
+  ),
+  createSoundDefinition(LocalSettings.SOUND_BUNDLE_FINISHED, 'Bundle finished'),
+  createSoundDefinition(LocalSettings.SOUND_BUNDLE_ERROR, 'Download errors'),
+  createSoundDefinition(
+    LocalSettings.SOUND_FAVORITE_USER,
+    'Favorite users coming online',
+  ),
+  createSoundDefinition(LocalSettings.SOUND_HUB_CONNECTED, 'Hub connected'),
+  createSoundDefinition(LocalSettings.SOUND_HUB_DISCONNECTED, 'Hub disconnected'),
   {
     key: LocalSettings.UNREAD_LABEL_DELAY,
     type: API.SettingTypeEnum.NUMBER,

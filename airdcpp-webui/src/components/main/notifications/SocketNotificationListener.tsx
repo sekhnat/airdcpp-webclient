@@ -25,6 +25,8 @@ import HubConstants from '@/constants/HubConstants';
 import { useSessionStoreApi } from '@/context/SessionStoreContext';
 import { LocalSettings } from '@/constants/LocalSettingConstants';
 import { useAppStoreApi } from '@/context/AppStoreContext';
+import { claimSound, playSound, SoundEnum } from '@/utils/SoundUtils';
+import { findMessageNotifications } from '@/utils/HighlightRuleUtils';
 
 const getSeverityStr = (severity: Severity) => {
   switch (severity) {
@@ -81,6 +83,11 @@ const notifyPrivateMessage = (message: API.ChatMessage, appStore: UI.AppStore) =
   return false;
 };
 
+const isOwnMessage = (message: API.ChatMessage) => message.from.flags.includes('self');
+
+const isHubOnline = (hub: API.Hub) =>
+  hub.connect_state.id === API.HubConnectStateEnum.CONNECTED;
+
 interface SocketNotificationListenerProps {}
 
 type Props = SocketNotificationListenerProps & SocketSubscriptionDecoratorChildProps;
@@ -102,6 +109,43 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
     }
 
     return translate(text, t, moduleIds);
+  };
+
+  const playEventSound = async (settingKey: LocalSettings) => {
+    const { settings } = appStoreApi.getState();
+    const sound = settings.getValue<string>(settingKey);
+    const volume = settings.getValue<number>(LocalSettings.SOUND_VOLUME);
+    if (sound !== SoundEnum.NONE && volume > 0 && (await claimSound())) {
+      await playSound(sound, volume);
+    }
+  };
+
+  // Play a single sound for each message
+  // Returns true if a popup should be shown because of the highlight rules
+  const handleMessageAlerts = (message: API.ChatMessage, isPrivate: boolean) => {
+    if (isOwnMessage(message)) {
+      return false;
+    }
+
+    const { highlightRules } = sessionStoreApi.getState();
+    const { settings } = appStoreApi.getState();
+    const { notify, sound } = findMessageNotifications(
+      message.text,
+      highlightRules.compiledRules[API.HighlightRuleContextEnum.CHAT],
+    );
+
+    const isSet = (key: LocalSettings) =>
+      settings.getValue<string>(key) !== SoundEnum.NONE;
+
+    if (message.has_mention && isSet(LocalSettings.SOUND_MENTION)) {
+      void playEventSound(LocalSettings.SOUND_MENTION);
+    } else if (sound && isSet(LocalSettings.SOUND_HIGHLIGHT)) {
+      void playEventSound(LocalSettings.SOUND_HIGHLIGHT);
+    } else if (isPrivate && !message.reply_to!.flags.includes('bot')) {
+      void playEventSound(LocalSettings.SOUND_PM);
+    }
+
+    return notify;
   };
 
   const skipEventNotification = (message: API.StatusMessage) => {
@@ -196,7 +240,11 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
       return;
     }
 
-    if (!notifyHubMessage(message, appStoreApi.getState(), sessionStoreApi.getState())) {
+    const ruleMatched = handleMessageAlerts(message, false);
+    if (
+      !ruleMatched &&
+      !notifyHubMessage(message, appStoreApi.getState(), sessionStoreApi.getState())
+    ) {
       return;
     }
 
@@ -222,7 +270,8 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
       return;
     }
 
-    if (!notifyPrivateMessage(message, appStoreApi.getState())) {
+    const ruleMatched = handleMessageAlerts(message, true);
+    if (!ruleMatched && !notifyPrivateMessage(message, appStoreApi.getState())) {
       return;
     }
 
@@ -239,7 +288,51 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
     } as UI.Notification);
   };
 
+  // Notify only when the connection state changes, not for each connection attempt
+  const onHubsChanged = (newHubs: API.Hub[] | null, oldHubs: API.Hub[] | null) => {
+    if (!newHubs || !oldHubs || newHubs === oldHubs) {
+      return;
+    }
+
+    for (const hub of newHubs) {
+      const oldHub = oldHubs.find(({ id }) => id === hub.id);
+      if (oldHub && isHubOnline(oldHub) !== isHubOnline(hub)) {
+        onHubConnectionChanged(hub);
+      }
+    }
+  };
+
+  const onHubConnectionChanged = (hub: API.Hub) => {
+    const online = isHubOnline(hub);
+    void playEventSound(
+      online ? LocalSettings.SOUND_HUB_CONNECTED : LocalSettings.SOUND_HUB_DISCONNECTED,
+    );
+
+    const { settings } = appStoreApi.getState();
+    if (!settings.getValue(LocalSettings.NOTIFY_HUB_CONNECTION)) {
+      return;
+    }
+
+    const notify = online ? NotificationActions.info : NotificationActions.warning;
+    notify({
+      title: hub.identity.name || hub.hub_url,
+      message: translateNotification(
+        online ? 'Hub connected' : 'Hub disconnected',
+        UI.Modules.HUBS,
+      ),
+      uid: `hub_connection_${hub.id}`,
+      action: {
+        label: translateNotification('View chat', UI.Modules.HUBS, true),
+        callback: () => {
+          navigate(`/hubs/session/${hub.id}`);
+        },
+      },
+    });
+  };
+
   const onFavoriteUserConnected = ({ id, user }: API.FavoriteUser) => {
+    void playEventSound(LocalSettings.SOUND_FAVORITE_USER);
+
     const { settings } = appStoreApi.getState();
     if (!settings.getValue(LocalSettings.NOTIFY_FAVORITE_USERS)) {
       return;
@@ -265,7 +358,24 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
     });
   };
 
+  const playBundleSound = (bundle: API.QueueBundle) => {
+    switch (bundle.status.id) {
+      case API.QueueBundleStatusEnum.COMPLETED: {
+        void playEventSound(LocalSettings.SOUND_BUNDLE_FINISHED);
+        break;
+      }
+      case API.QueueBundleStatusEnum.DOWNLOAD_ERROR:
+      case API.QueueBundleStatusEnum.COMPLETION_VALIDATION_ERROR: {
+        void playEventSound(LocalSettings.SOUND_BUNDLE_ERROR);
+        break;
+      }
+      default:
+    }
+  };
+
   const onBundleStatus = (bundle: API.QueueBundle) => {
+    playBundleSound(bundle);
+
     const { settings } = appStoreApi.getState();
     if (!settings.getValue(LocalSettings.NOTIFY_BUNDLE_STATUS)) {
       return;
@@ -404,6 +514,10 @@ const SocketNotificationListener: React.FC<Props> = ({ addSocketListener }) => {
       onFavoriteUserConnected,
       undefined,
       API.AccessEnum.SETTINGS_VIEW,
+    );
+
+    return sessionStoreApi.subscribe((state, oldState) =>
+      onHubsChanged(state.hubs.sessions, oldState.hubs.sessions),
     );
   }, []);
 

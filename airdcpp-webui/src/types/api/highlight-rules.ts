@@ -18,6 +18,9 @@ export interface HighlightRule {
   whole_word: boolean;
   // Color the whole chat message instead of the matching text
   whole_line: boolean;
+  // Notifications for matching chat messages
+  notify: boolean;
+  sound: boolean;
   contexts: HighlightRuleContextEnum[];
   // Property to match in user lists
   user_property: HighlightRuleUserPropertyEnum;

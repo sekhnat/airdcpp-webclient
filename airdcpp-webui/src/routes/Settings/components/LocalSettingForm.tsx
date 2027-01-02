@@ -16,8 +16,10 @@ import {
   getLocalSettingValueMap,
 } from '@/utils/LocalSettingUtils';
 
-export interface LocalSettingFormProps
-  extends Omit<FormProps, 'onSave' | 'fieldDefinitions' | 'value' | 'location'> {
+export interface LocalSettingFormProps extends Omit<
+  FormProps,
+  'onSave' | 'fieldDefinitions' | 'value' | 'location'
+> {
   keys: string[];
   moduleT: UI.ModuleTranslator;
 }
@@ -26,6 +28,7 @@ const LocalSettingForm: React.FC<LocalSettingFormProps> = ({
   moduleT,
   keys,
   onFieldChanged,
+  ...other
 }) => {
   const appStore = useAppStore();
   const storeSettingValues = useAppStoreProperty((state) => state.settings.settings);
@@ -55,6 +58,7 @@ const LocalSettingForm: React.FC<LocalSettingFormProps> = ({
   return (
     <div className="local setting-form">
       <Form
+        {...other}
         ref={(f) => saveContext.addFormRef(keys, f)}
         id={getSettingFormId(keys)}
         onSave={onSave}

@@ -6,6 +6,8 @@ export const HighlightRuleChatResponse: API.HighlightRule = {
   case_sensitive: false,
   whole_word: false,
   whole_line: false,
+  notify: false,
+  sound: false,
   contexts: [API.HighlightRuleContextEnum.CHAT],
   user_property: API.HighlightRuleUserPropertyEnum.NICK,
   color: '#ff0000',
