@@ -86,7 +86,7 @@ json HighlightRuleManager::parseRule(const json& aRule) {
 		ret[field] = color ? json(*color) : json(nullptr);
 	}
 
-	for (const auto& field : { "regex", "case_sensitive", "whole_word", "whole_line", "bold", "italic", "underline", "strikethrough" }) {
+	for (const auto& field : { "regex", "case_sensitive", "whole_word", "whole_line", "notify", "sound", "bold", "italic", "underline", "strikethrough" }) {
 		ret[field] = JsonUtil::getOptionalFieldDefault<bool>(field, aRule, false);
 	}
 
