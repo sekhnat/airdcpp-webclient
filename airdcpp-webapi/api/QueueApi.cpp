@@ -26,7 +26,9 @@
 #include <api/common/Serializer.h>
 #include <api/common/Deserializer.h>
 
+#include <airdcpp/connection/ConnectionManager.h>
 #include <airdcpp/queue/QueueManager.h>
+#include <airdcpp/transfer/TransferInfoManager.h>
 #include <airdcpp/transfer/download/DownloadManager.h>
 #include <airdcpp/search/SearchManager.h>
 
@@ -100,6 +102,8 @@ namespace webserver {
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sequential")),		QueueApi::handleBundleSequential);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("slow_disconnect")),	QueueApi::handleBundleSlowDisconnect);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("recheck")),			QueueApi::handleRecheckBundle);
+		METHOD_HANDLER(Access::TRANSFERS,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("connections"), EXACT_PARAM("force")),		QueueApi::handleForceBundleConnections);
+		METHOD_HANDLER(Access::TRANSFERS,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("connections"), EXACT_PARAM("disconnect")),	QueueApi::handleDisconnectBundleConnections);
 
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad")),							QueueApi::handleGetBadBundleSources);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), TOKEN_PARAM, EXACT_PARAM("sources"), EXACT_PARAM("bad"), CID_PARAM, EXACT_PARAM("readd")),	QueueApi::handleReaddBundleSource);
@@ -582,6 +586,42 @@ namespace webserver {
 		}
 
 		return http::status::no_content;
+	}
+
+	TransferInfo::List QueueApi::getBundleTransfers(const BundlePtr& aBundle) noexcept {
+		TransferInfo::List ret;
+		ranges::copy_if(TransferInfoManager::getInstance()->getTransfers(), back_inserter(ret), [&](const TransferInfoPtr& aTransfer) {
+			return aTransfer->isDownload() && aTransfer->getBundle() == aBundle->getStringToken();
+		});
+
+		return ret;
+	}
+
+	api_return QueueApi::handleForceBundleConnections(ApiRequest& aRequest) {
+		auto count = 0;
+		for (const auto& transfer : getBundleTransfers(getBundle(aRequest))) {
+			if (transfer->getState() != TransferInfo::STATE_RUNNING) {
+				ConnectionManager::getInstance()->force(transfer->getStringToken());
+				count++;
+			}
+		}
+
+		aRequest.setResponseBody({
+			{ "count", count },
+		});
+		return http::status::ok;
+	}
+
+	api_return QueueApi::handleDisconnectBundleConnections(ApiRequest& aRequest) {
+		auto transfers = getBundleTransfers(getBundle(aRequest));
+		for (const auto& transfer : transfers) {
+			ConnectionManager::getInstance()->disconnect(transfer->getStringToken());
+		}
+
+		aRequest.setResponseBody({
+			{ "count", transfers.size() },
+		});
+		return http::status::ok;
 	}
 
 	api_return QueueApi::handleRecheckBundle(ApiRequest& aRequest) {

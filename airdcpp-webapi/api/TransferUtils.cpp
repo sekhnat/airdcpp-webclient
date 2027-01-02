@@ -42,6 +42,7 @@ namespace webserver {
 		{ PROP_SUPPORTS, "supports", TYPE_LIST_TEXT, SERIALIZE_CUSTOM, SORT_NONE },
 		{ PROP_ENCRYPTION, "encryption", TYPE_TEXT, SERIALIZE_CUSTOM, SORT_TEXT },
 		{ PROP_QUEUE_ID, "queue_file_id", TYPE_NUMERIC_OTHER, SERIALIZE_CUSTOM, SORT_NUMERIC },
+		{ PROP_BUNDLE_ID, "queue_bundle_id", TYPE_NUMERIC_OTHER, SERIALIZE_CUSTOM, SORT_NUMERIC },
 	};
 
 	const PropertyItemHandler<TransferInfoPtr> TransferUtils::propertyHandler = {
@@ -72,6 +73,7 @@ namespace webserver {
 		case PROP_SPEED: return (double)aItem->getSpeed();
 		case PROP_SECONDS_LEFT: return (double)aItem->getTimeLeft();
 		case PROP_QUEUE_ID: return (double)aItem->getQueueToken();
+		case PROP_BUNDLE_ID: return (double)Util::toUInt32(aItem->getBundle());
 		default: dcassert(0); return 0;
 		}
 	}
@@ -144,6 +146,14 @@ namespace webserver {
 				}
 
 				return aItem->getQueueToken();
+			}
+			case PROP_BUNDLE_ID:
+			{
+				if (!aItem->isDownload() || aItem->getBundle().empty()) {
+					return nullptr;
+				}
+
+				return Util::toUInt32(aItem->getBundle());
 			}
 		}
 

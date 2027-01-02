@@ -23,6 +23,7 @@
 
 #include <airdcpp/transfer/download/DownloadManagerListener.h>
 #include <airdcpp/queue/QueueManagerListener.h>
+#include <airdcpp/transfer/TransferInfo.h>
 
 #include <api/common/ListViewController.h>
 #include <api/base/HookApiModule.h>
@@ -65,6 +66,9 @@ namespace webserver {
 		// Throws if the bundle is not found
 		static BundlePtr getBundle(ApiRequest& aRequest);
 
+		// Transfers downloading the files of the bundle, including the waiting ones
+		static TransferInfo::List getBundleTransfers(const BundlePtr& aBundle) noexcept;
+
 		api_return handleAddDirectoryBundle(ApiRequest& aRequest);
 		api_return handleAddFileBundle(ApiRequest& aRequest);
 		api_return handleRemoveBundle(ApiRequest& aRequest);
@@ -86,6 +90,8 @@ namespace webserver {
 		api_return handleBundleSequential(ApiRequest& aRequest);
 		api_return handleBundleSlowDisconnect(ApiRequest& aRequest);
 		api_return handleRecheckBundle(ApiRequest& aRequest);
+		api_return handleForceBundleConnections(ApiRequest& aRequest);
+		api_return handleDisconnectBundleConnections(ApiRequest& aRequest);
 
 		api_return handleGetBadBundleSources(ApiRequest& aRequest);
 		api_return handleReaddBundleSource(ApiRequest& aRequest);

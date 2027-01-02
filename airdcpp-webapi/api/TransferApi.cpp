@@ -228,6 +228,7 @@ namespace webserver {
 		}
 		if (aUpdatedProperties & TransferInfo::UpdateFlags::QUEUE_ID) {
 			updatedProps.insert(TransferUtils::PROP_QUEUE_ID);
+			updatedProps.insert(TransferUtils::PROP_BUNDLE_ID);
 		}
 		if (aUpdatedProperties & TransferInfo::UpdateFlags::STATE) {
 			updatedProps.insert(TransferUtils::PROP_STATUS);

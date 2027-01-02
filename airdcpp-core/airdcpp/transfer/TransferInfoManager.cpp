@@ -170,7 +170,7 @@ namespace dcpp {
 		onTransferUpdated(
 			aInfo,
 			TransferInfo::UpdateFlags::STATUS | TransferInfo::UpdateFlags::SPEED | TransferInfo::UpdateFlags::STATE |
-			TransferInfo::UpdateFlags::BYTES_TRANSFERRED | TransferInfo::UpdateFlags::SECONDS_LEFT
+			TransferInfo::UpdateFlags::BYTES_TRANSFERRED | TransferInfo::UpdateFlags::SECONDS_LEFT | TransferInfo::UpdateFlags::QUEUE_ID
 		);
 
 		fire(TransferInfoManagerListener::Failed(), aInfo);
@@ -210,6 +210,7 @@ namespace dcpp {
 		aInfo->setTarget(result.qi->getTarget());
 		aInfo->setSize(result.qi->getSize());
 		aInfo->setQueueToken(result.qi->getToken());
+		aInfo->setBundle(result.bundleToken ? Util::toString(*result.bundleToken) : Util::emptyString);
 	}
 
 	void TransferInfoManager::on(ConnectionManagerListener::Connecting, const ConnectionQueueItem* aCqi) noexcept {
