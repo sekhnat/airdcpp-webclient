@@ -1,3 +1,4 @@
+import { buildOpenLogAction } from '@/actions/ui/log';
 import { HubAPIActions } from '@/actions/store/HubActions';
 import HubConstants from '@/constants/HubConstants';
 
@@ -51,10 +52,16 @@ const HubRemoveAction = BuildRemoveSessionAction(
   API.AccessEnum.HUBS_EDIT,
 );
 
+const HubOpenLogAction = buildOpenLogAction<API.Hub>(({ hub_url }) => ({
+  type: 'hub',
+  hub_url,
+}));
+
 const HubActions: UI.ActionListType<API.Hub> = {
   reconnect: HubReconnectAction,
   favorite: HubFavoriteAction,
   clearChat: HubClearChatAction,
+  openLog: HubOpenLogAction,
   divider: MENU_DIVIDER,
   remove: HubRemoveAction,
 };

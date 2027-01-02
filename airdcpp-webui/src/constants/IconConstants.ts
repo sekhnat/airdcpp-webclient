@@ -58,6 +58,7 @@ export default {
   EVENTS_COLORED: 'blue history',
   FILES_PLAIN: 'file',
   FILES_COLORED: 'blue file',
+  LOG: 'blue file alternate outline',
   LOGOUT: 'sign out',
   EXTENSION: 'puzzle',
 

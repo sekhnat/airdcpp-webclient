@@ -58,7 +58,8 @@
     "loadingMessages": "Loading messages",
     "noMessagesToShow": "No messages to show",
     "actions": {
-      "clear": "Clear"
+      "clear": "Clear",
+      "openLog": "Open log"
     },
     "notifications": {
       "information": "Information",
@@ -505,7 +506,8 @@
       "showJoinsParts": "Show joins/parts",
       "notifications": {
         "favoriteSuccess": "The hub {{item.identity.name}} was added in favorites"
-      }
+      },
+      "openLog": "Open log"
     },
     "notifications": {
       "actions": {
@@ -665,6 +667,8 @@
         "removeFileSuccess": "File {{item.name}} was removed from queue",
         "removeSourceSuccess": "The user {{item.user.nicks}} was removed from {{result.count}} files"
       },
+      "openDownloadLog": "Open download log",
+      "openUploadLog": "Open upload log",
       "forceConnectBundle": "Force connect bundle",
       "disconnectBundle": "Disconnect bundle"
     },
@@ -1393,7 +1397,8 @@
     "searchSpy": "Search spy",
     "autoSearch": "Auto search",
     "rssFeeds": "RSS feeds",
-    "publicHubs": "Public hubs"
+    "publicHubs": "Public hubs",
+    "logs": "Logs"
   },
   "login": {
     "username": "Username",
@@ -1432,7 +1437,8 @@
       "clearChat": "Clear chat",
       "close": "Close",
       "connect": "Connect",
-      "disconnect": "Disconnect"
+      "disconnect": "Disconnect",
+      "openLog": "Open log"
     },
     "new": "New session",
     "newDesc": "Open a new private chat session",
@@ -1786,5 +1792,24 @@
     "thereAreNoHubsInThisList": "There are no hubs in this list",
     "downloadFailed": "Downloading the list failed: {{error}}",
     "listUpdated": "Updated {{time}}"
+  },
+  "logs": {
+    "filter": "Filter...",
+    "refreshFiles": "Refresh files",
+    "noLogFiles": "No log files",
+    "loggingCanBeEnabledFromTheSystemSettings": "Logging can be enabled from the system settings",
+    "noFileSelected": "No file selected",
+    "selectAFileFromTheListToViewItsContent": "Select a file from the list to view its content",
+    "backToFiles": "Back to files",
+    "search": "Search",
+    "showNewest": "Show newest",
+    "refresh": "Refresh",
+    "closeResults": "Close results",
+    "loadOlder": "Load older",
+    "theFileIsEmpty": "The file is empty",
+    "moreFiles": "{{total}} more files, use the filter to find them",
+    "newestResults": "Showing the newest {{total}} matching lines",
+    "allResults": "{{total}} matching lines",
+    "searchFromTheFile": "Search from the file"
   }
 }

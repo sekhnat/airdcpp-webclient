@@ -1,3 +1,4 @@
+import { buildOpenLogAction } from '@/actions/ui/log';
 import IconConstants from '@/constants/IconConstants';
 
 import FavoriteUserConstants from '@/constants/FavoriteUserConstants';
@@ -273,6 +274,21 @@ export const UserGrantWeekAction = {
   ...CommonGrantAction,
 };
 
+const UserOpenLogAction = buildOpenLogAction<ActionUserData>(
+  ({ user }) => {
+    // The hub address is used only for finding out the nick
+    const hubUrl = 'hub_url' in user ? user.hub_url : user.hub_urls[0];
+    return {
+      type: 'user',
+      user: { cid: user.cid, hub_url: hubUrl ?? '' },
+    };
+  },
+  {
+    displayName: 'Open private chat log',
+    filter: checkFlags,
+  },
+);
+
 const UserActions: UI.ActionListType<ActionUserData> = {
   message: UserMessageAction,
   browse: UserBrowseAction,
@@ -283,6 +299,7 @@ const UserActions: UI.ActionListType<ActionUserData> = {
   unfavorite: UserUnfavoriteAction,
   ignore: UserIgnoreAction,
   unignore: UserUnignoreAction,
+  openLog: UserOpenLogAction,
   grant: {
     id: 'slots',
     displayName: 'Extra slots',

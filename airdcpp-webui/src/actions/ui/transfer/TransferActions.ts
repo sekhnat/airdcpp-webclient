@@ -1,3 +1,4 @@
+import { buildOpenLogAction } from '@/actions/ui/log';
 import { QueueSourceRemoveAction } from '@/actions/ui/queue/QueueSourceActions';
 
 import { QueueFileRemoveAction } from '@/actions/ui/queue/QueueFileActions';
@@ -148,7 +149,16 @@ export const TransferItemActionMenu = {
   actions: TransferItemActions,
 };
 
-const TransferActions: UI.ActionListType<undefined> = {};
+const TransferActions: UI.ActionListType<undefined> = {
+  openDownloadLog: buildOpenLogAction(() => ({ type: 'downloads' }), {
+    id: 'openDownloadLog',
+    displayName: 'Open download log',
+  }),
+  openUploadLog: buildOpenLogAction(() => ({ type: 'uploads' }), {
+    id: 'openUploadLog',
+    displayName: 'Open upload log',
+  }),
+};
 
 export const TransferActionMenu = {
   moduleData: TransferActionModule,

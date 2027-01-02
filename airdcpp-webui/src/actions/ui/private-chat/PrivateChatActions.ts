@@ -1,3 +1,4 @@
+import { buildOpenLogAction } from '@/actions/ui/log';
 import PrivateChatConstants from '@/constants/PrivateChatConstants';
 
 import * as API from '@/types/api';
@@ -15,8 +16,14 @@ const PrivateChatRemoveAction = BuildRemoveSessionAction(
   API.AccessEnum.PRIVATE_CHAT_EDIT,
 );
 
+const PrivateChatOpenLogAction = buildOpenLogAction<API.PrivateChat>(({ user }) => ({
+  type: 'user',
+  user: { cid: user.cid, hub_url: user.hub_url },
+}));
+
 const PrivateChatActions: UI.ActionListType<API.PrivateChat> = {
   clearChat: PrivateChatClearChatAction,
+  openLog: PrivateChatOpenLogAction,
   remove: PrivateChatRemoveAction,
 };
 

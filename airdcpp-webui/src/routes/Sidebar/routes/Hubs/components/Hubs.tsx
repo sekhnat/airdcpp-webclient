@@ -52,7 +52,7 @@ const parseNumericId = (params: Readonly<Params<string>>) => {
 
   return Number.parseInt(params['id']);
 };
-const sessionActions = ['reconnect', 'clearChat', 'favorite'];
+const sessionActions = ['reconnect', 'clearChat', 'openLog', 'favorite'];
 
 const isDisconnected = ({ connect_state }: API.Hub) =>
   connect_state.id === API.HubConnectStateEnum.DISCONNECTED ||

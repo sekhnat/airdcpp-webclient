@@ -1,3 +1,4 @@
+import { buildOpenLogAction } from '@/actions/ui/log';
 import EventConstants from '@/constants/EventConstants';
 
 import * as API from '@/types/api';
@@ -19,6 +20,7 @@ export const EventClearAction = {
 
 export const EventActions: UI.ActionListType<undefined> = {
   clear: EventClearAction,
+  openLog: buildOpenLogAction(() => ({ type: 'system' })),
 };
 
 export const EventActionModule = {

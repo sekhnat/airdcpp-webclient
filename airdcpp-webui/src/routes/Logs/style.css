@@ -1,0 +1,127 @@
+.logs-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  margin: 0 !important;
+  gap: 15px;
+}
+
+.logs-page .details {
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+
+.logs-page .file-list {
+  flex: 0 0 300px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.logs-page .list-bar {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.logs-page .list-bar .ui.input {
+  flex: 1;
+  min-width: 0;
+}
+
+.logs-page .file-list ul {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.logs-page .file-list li {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+
+.logs-page .file-list li.active {
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 4px;
+}
+
+.logs-page .file-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.logs-page .viewer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.logs-page .viewer-header .file-name {
+  flex: 1 1 200px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.logs-page .viewer-header .file-name .details {
+  font-weight: normal;
+  margin-left: 8px;
+}
+
+.logs-page .viewer-header .back-button {
+  display: none;
+}
+
+.logs-page .log-content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 4px;
+}
+
+.logs-page .log-content pre {
+  margin: 0;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.logs-page .search-results ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.logs-page .search-results li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.logs-page .search-results .details a,
+.logs-page .search-results .details button {
+  margin-left: 10px;
+}
+
+/* Show either the files or the content */
+@media (max-width: 800px) {
+  .logs-page .file-list {
+    flex: 1;
+  }
+
+  .logs-page:not(.file-open) .file-content,
+  .logs-page.file-open .file-list {
+    display: none;
+  }
+
+  .logs-page .viewer-header .back-button {
+    display: inline-block;
+  }
+}

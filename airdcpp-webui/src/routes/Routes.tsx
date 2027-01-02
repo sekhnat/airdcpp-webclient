@@ -144,6 +144,13 @@ export const SecondaryRoutes = [
     component: lazy(() => import(/* webpackChunkName: "share" */ '@/routes/Share')),
   },
   {
+    title: 'Logs',
+    path: '/logs',
+    icon: IconConstants.LOG,
+    access: API.AccessEnum.ADMIN,
+    component: lazy(() => import(/* webpackChunkName: "logs" */ '@/routes/Logs')),
+  },
+  {
     title: 'Settings',
     path: '/settings',
     // matchPath: '/settings/:mainSection?/:childSection?',

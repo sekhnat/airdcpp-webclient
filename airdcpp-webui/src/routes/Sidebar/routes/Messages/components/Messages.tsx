@@ -23,7 +23,7 @@ import { PrivateChatStoreSelector } from '@/stores/session/privateChatSessionSli
 
 import '../style.css';
 
-const sessionActions = ['clearChat'];
+const sessionActions = ['clearChat', 'openLog'];
 
 const getListActions = (
   sessionT: UI.ModuleTranslator,

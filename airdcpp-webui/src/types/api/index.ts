@@ -11,6 +11,7 @@ export * from './filelists';
 export * from './filesystem';
 export * from './hash';
 export * from './highlight-rules';
+export * from './logs';
 export * from './history';
 export * from './hubs';
 export * from './menu';
