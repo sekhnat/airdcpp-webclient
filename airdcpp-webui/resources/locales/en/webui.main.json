@@ -607,7 +607,9 @@
       "dropSlowSources": "Drop slow sources",
       "removeOfflineSources": "Remove offline sources",
       "recheckIntegrity": "Recheck integrity",
-      "pauseForCustomTime": "Pause for custom time..."
+      "pauseForCustomTime": "Pause for custom time...",
+      "forceConnectAll": "Force connect all",
+      "disconnectAll": "Disconnect all"
     },
     "paused": "Paused",
     "lowest": "Lowest",
@@ -660,7 +662,9 @@
       "notifications": {
         "removeFileSuccess": "File {{item.name}} was removed from queue",
         "removeSourceSuccess": "The user {{item.user.nicks}} was removed from {{result.count}} files"
-      }
+      },
+      "forceConnectBundle": "Force connect bundle",
+      "disconnectBundle": "Disconnect bundle"
     },
     "actionsCaption": "Actions...",
     "transferActions": "Transfer actions",

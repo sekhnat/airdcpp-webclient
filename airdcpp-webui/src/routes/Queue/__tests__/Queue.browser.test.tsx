@@ -212,6 +212,29 @@ describe('Queue layout', () => {
     await navigateToUrl('/', router);
   });
 
+  test('should force and disconnect connections of a bundle', async () => {
+    const bundle = QueueBundleRunningResponse;
+    const url = `queue/bundles/${bundle.id}/connections`;
+    const onForce = vi.fn();
+    const onDisconnect = vi.fn();
+    server.addRequestHandler('POST', `${url}/force`, { count: 1 }, onForce);
+    server.addRequestHandler('POST', `${url}/disconnect`, { count: 1 }, onDisconnect);
+
+    const renderData = await renderLayout();
+    const { findByText, router } = renderData;
+    await findByText(bundle.name);
+
+    await openMenu(bundle.name, renderData);
+    await clickMenuItem('Force connect all', renderData);
+    await waitFor(() => expect(onForce).toHaveBeenCalledTimes(1));
+
+    await openMenu(bundle.name, renderData);
+    await clickMenuItem('Disconnect all', renderData);
+    await waitFor(() => expect(onDisconnect).toHaveBeenCalledTimes(1));
+
+    await navigateToUrl('/', router);
+  });
+
   test('should run actions for selected bundles', async () => {
     const [bundle1, bundle2] = QueueBundlesListResponse;
 

@@ -43,4 +43,5 @@ export interface Transfer {
   tth: string;
   flags: string[];
   queue_file_id: number;
+  queue_bundle_id: number | null;
 }

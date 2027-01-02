@@ -56,6 +56,19 @@ export const removeBundle = (
   });
 };
 
+// Connection actions for all sources of the bundle that are currently in transfers
+export const forceBundleConnections = (bundleId: API.IdType, socket: APISocket) => {
+  return socket.post<{ count: number }>(
+    `${QueueConstants.BUNDLES_URL}/${bundleId}/connections/force`,
+  );
+};
+
+export const disconnectBundleConnections = (bundleId: API.IdType, socket: APISocket) => {
+  return socket.post<{ count: number }>(
+    `${QueueConstants.BUNDLES_URL}/${bundleId}/connections/disconnect`,
+  );
+};
+
 export const removeQueueSource = (item: API.QueueSource, socket: APISocket) => {
   const { user } = item;
   return socket.delete(`${QueueConstants.SOURCES_URL}/${user.cid}`);

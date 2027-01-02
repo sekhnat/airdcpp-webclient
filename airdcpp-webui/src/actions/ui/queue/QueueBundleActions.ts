@@ -7,7 +7,13 @@ import * as UI from '@/types/ui';
 
 import { APISocket } from '@/services/SocketService';
 import { searchForeground } from '@/utils/SearchUtils';
-import { pauseBundle, recheckBundle, removeBundle } from '@/services/api/QueueApi';
+import {
+  disconnectBundleConnections,
+  forceBundleConnections,
+  pauseBundle,
+  recheckBundle,
+  removeBundle,
+} from '@/services/api/QueueApi';
 
 const HOUR = 60 * 60;
 
@@ -70,6 +76,14 @@ const handlePauseCustom: Handler = ({ itemData: bundle, socket }, hours) => {
 
 const handleRecheck: Handler = ({ itemData: bundle, socket }) => {
   return recheckBundle(bundle, socket);
+};
+
+const handleForceConnections: Handler = ({ itemData: bundle, socket }) => {
+  return forceBundleConnections(bundle.id, socket);
+};
+
+const handleDisconnectConnections: Handler = ({ itemData: bundle, socket }) => {
+  return disconnectBundleConnections(bundle.id, socket);
 };
 
 const handleSequential: Handler = ({ itemData: bundle, socket }) => {
@@ -243,6 +257,24 @@ export const QueueBundleRecheckAction = {
   handler: handleRecheck,
 };
 
+export const QueueBundleForceConnectionsAction = {
+  id: 'forceConnections',
+  displayName: 'Force connect all',
+  access: API.AccessEnum.TRANSFERS,
+  icon: IconConstants.CONNECT,
+  filter: hasSources,
+  handler: handleForceConnections,
+};
+
+export const QueueBundleDisconnectConnectionsAction = {
+  id: 'disconnectConnections',
+  displayName: 'Disconnect all',
+  access: API.AccessEnum.TRANSFERS,
+  icon: IconConstants.DISCONNECT,
+  filter: hasSources,
+  handler: handleDisconnectConnections,
+};
+
 const QueueBundleActions: UI.ActionListType<API.QueueBundle> = {
   sources: QueueBundleViewSourcesAction,
   content: QueueBundleViewContentAction,
@@ -263,6 +295,9 @@ const QueueBundleActions: UI.ActionListType<API.QueueBundle> = {
   slowDisconnect: QueueBundleSlowDisconnectAction,
   removeOfflineSources: QueueBundleRemoveOfflineSourcesAction,
   recheck: QueueBundleRecheckAction,
+  divider5: null,
+  forceConnections: QueueBundleForceConnectionsAction,
+  disconnectConnections: QueueBundleDisconnectConnectionsAction,
   divider4: null,
   remove: QueueBundleRemoveAction,
   divider3: null,

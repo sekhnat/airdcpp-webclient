@@ -6,6 +6,8 @@ import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
 import {
+  disconnectBundleConnections,
+  forceBundleConnections,
   pauseBundle,
   recheckBundle,
   removeBundle,
@@ -131,6 +133,26 @@ const QueueBulkActions: UI.ActionListType<QueueBulkData> = {
     icon: IconConstants.REFRESH_COLORED,
     handler: ({ itemData, socket }) =>
       runForBundles(itemData.bundles, recheckBundle, socket),
+  },
+  forceConnections: {
+    id: 'forceConnections',
+    displayName: 'Force connect all',
+    access: API.AccessEnum.TRANSFERS,
+    icon: IconConstants.CONNECT,
+    filter: hasUnfinished,
+    handler: createUnfinishedHandler((bundle, socket) =>
+      forceBundleConnections(bundle.id, socket),
+    ),
+  },
+  disconnectConnections: {
+    id: 'disconnectConnections',
+    displayName: 'Disconnect all',
+    access: API.AccessEnum.TRANSFERS,
+    icon: IconConstants.DISCONNECT,
+    filter: hasUnfinished,
+    handler: createUnfinishedHandler((bundle, socket) =>
+      disconnectBundleConnections(bundle.id, socket),
+    ),
   },
   divider: null,
   remove: {
