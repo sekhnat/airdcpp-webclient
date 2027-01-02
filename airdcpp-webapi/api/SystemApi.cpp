@@ -38,7 +38,12 @@
 namespace webserver {
 	SystemApi::SystemApi(Session* aSession) : SubscribableApiModule(aSession, Access::ANY) {
 
-		createSubscriptions({ "away_state" });
+		createSubscriptions({
+			"away_state",
+#ifndef _WIN32
+			"finish_action_updated",
+#endif
+		});
 
 		METHOD_HANDLER(Access::ANY, METHOD_GET,		(EXACT_PARAM("stats")),			SystemApi::handleGetStats);
 
@@ -51,10 +56,22 @@ namespace webserver {
 		METHOD_HANDLER(Access::ANY, METHOD_GET,		(EXACT_PARAM("system_info")),	SystemApi::handleGetSystemInfo);
 
 		ActivityManager::getInstance()->addListener(this);
+
+#ifndef _WIN32
+		METHOD_HANDLER(Access::ANY,		METHOD_GET,		(EXACT_PARAM("finish_action")),							SystemApi::handleGetFinishAction);
+		METHOD_HANDLER(Access::ADMIN,	METHOD_POST,	(EXACT_PARAM("finish_action")),							SystemApi::handleSetFinishAction);
+		METHOD_HANDLER(Access::ADMIN,	METHOD_GET,		(EXACT_PARAM("finish_action"), EXACT_PARAM("options")),	SystemApi::handleGetFinishActionOptions);
+
+		aSession->getServer()->getFinishActionManager().addListener(this);
+#endif
 	}
 
 	SystemApi::~SystemApi() {
 		ActivityManager::getInstance()->removeListener(this);
+
+#ifndef _WIN32
+		session->getServer()->getFinishActionManager().removeListener(this);
+#endif
 	}
 
 	// We can't stop the server from a server pool thread...
@@ -98,6 +115,73 @@ namespace webserver {
 			return serializeAwayState();
 		});
 	}
+
+#ifndef _WIN32
+	static const map<FinishAction, string> finishActionIds = {
+		{ FinishAction::NONE, "none" },
+		{ FinishAction::SHUTDOWN, "shutdown" },
+		{ FinishAction::POWEROFF, "poweroff" },
+		{ FinishAction::COMMAND, "command" },
+	};
+
+	json SystemApi::serializeFinishAction() const noexcept {
+		const auto state = session->getServer()->getFinishActionManager().getState();
+		return {
+			{ "action", finishActionIds.at(state.action) },
+			{ "delay_minutes", state.delayMinutes },
+			{ "seconds_left", state.secondsLeft ? json(*state.secondsLeft) : json(nullptr) },
+		};
+	}
+
+	api_return SystemApi::handleGetFinishAction(ApiRequest& aRequest) {
+		aRequest.setResponseBody(serializeFinishAction());
+		return http::status::ok;
+	}
+
+	api_return SystemApi::handleSetFinishAction(ApiRequest& aRequest) {
+		const auto& reqJson = aRequest.getRequestBody();
+		const auto id = *JsonUtil::getOptionalEnumField<string>("action", reqJson, true, { "none", "shutdown", "poweroff", "command" });
+		const auto delay = JsonUtil::getOptionalRangeField<int>("delay_minutes", reqJson, id != "none", 0, FinishActionManager::MAX_DELAY_MINUTES);
+
+		const auto action = ranges::find_if(finishActionIds, [&id](const auto& aPair) { return aPair.second == id; })->first;
+		try {
+			session->getServer()->getFinishActionManager().setAction(action, delay.value_or(0));
+		} catch (const std::exception& e) {
+			aRequest.setResponseErrorStr(e.what());
+			return http::status::bad_request;
+		}
+
+		aRequest.setResponseBody(serializeFinishAction());
+		return http::status::ok;
+	}
+
+	api_return SystemApi::handleGetFinishActionOptions(ApiRequest& aRequest) {
+		auto options = json::array();
+		for (const auto& [action, id] : finishActionIds) {
+			if (action == FinishAction::NONE) {
+				continue;
+			}
+
+			const auto reason = FinishActionManager::getUnavailableReason(action);
+			options.push_back({
+				{ "id", id },
+				{ "unavailable_reason", reason ? json(*reason) : json(nullptr) },
+			});
+		}
+
+		aRequest.setResponseBody({
+			{ "options", options },
+			{ "command_path", FinishActionManager::getCommandPath() },
+		});
+		return http::status::ok;
+	}
+
+	void SystemApi::on(FinishActionManagerListener::ActionUpdated) noexcept {
+		maybeSend("finish_action_updated", [this] {
+			return serializeFinishAction();
+		});
+	}
+#endif
 
 	string SystemApi::getAwayState(AwayMode aAwayMode) noexcept {
 		switch (aAwayMode) {

@@ -40,6 +40,9 @@ namespace webserver {
 
 	class ContextMenuManager;
 	class HighlightRuleManager;
+#ifndef _WIN32
+	class FinishActionManager;
+#endif
 	class ExtensionManager;
 	class WebServerSettings;
 	class WebUserManager;
@@ -98,6 +101,12 @@ namespace webserver {
 		ExtensionManager& getExtensionManager() noexcept {
 			return *extManager.get();
 		}
+
+#ifndef _WIN32
+		FinishActionManager& getFinishActionManager() noexcept {
+			return *finishActionManager.get();
+		}
+#endif
 
 		HighlightRuleManager& getHighlightRuleManager() noexcept {
 			return *highlightRuleManager.get();
@@ -180,6 +189,9 @@ namespace webserver {
 		unique_ptr<ExtensionManager> extManager;
 		unique_ptr<ContextMenuManager> contextMenuManager;
 		unique_ptr<HighlightRuleManager> highlightRuleManager;
+#ifndef _WIN32
+		unique_ptr<FinishActionManager> finishActionManager;
+#endif
 		unique_ptr<WebServerSettings> settingsManager;
 		unique_ptr<SocketManager> socketManager;
 		unique_ptr<HttpManager> httpManager;

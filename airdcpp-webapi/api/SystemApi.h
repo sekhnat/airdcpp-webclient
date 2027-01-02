@@ -21,11 +21,17 @@
 
 #include <api/base/SubscribableApiModule.h>
 
+#include <web-server/FinishActionManager.h>
+
 #include <airdcpp/hub/activity/ActivityManager.h>
 
 
 namespace webserver {
-	class SystemApi : public SubscribableApiModule, private ActivityManagerListener {
+	class SystemApi : public SubscribableApiModule, private ActivityManagerListener
+#ifndef _WIN32
+		, private FinishActionManagerListener
+#endif
+	{
 	public:
 		SystemApi(Session* aSession);
 		~SystemApi();
@@ -45,6 +51,17 @@ namespace webserver {
 		api_return handleGetSystemInfo(ApiRequest& aRequest);
 
 		void on(ActivityManagerListener::AwayModeChanged, AwayMode aNewMode) noexcept override;
+
+#ifndef _WIN32
+		// Action for finished downloads
+		json serializeFinishAction() const noexcept;
+
+		api_return handleGetFinishAction(ApiRequest& aRequest);
+		api_return handleSetFinishAction(ApiRequest& aRequest);
+		api_return handleGetFinishActionOptions(ApiRequest& aRequest);
+
+		void on(FinishActionManagerListener::ActionUpdated) noexcept override;
+#endif
 	};
 }
 

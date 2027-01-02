@@ -22,6 +22,7 @@
 
 #include <web-server/ApiSettingItem.h>
 #include <web-server/ContextMenuManager.h>
+#include <web-server/FinishActionManager.h>
 #include <web-server/HighlightRuleManager.h>
 #include <web-server/ExtensionManager.h>
 #include <web-server/HttpManager.h>
@@ -57,6 +58,9 @@ namespace webserver {
 		extManager = make_unique<ExtensionManager>(this);
 		contextMenuManager = make_unique<ContextMenuManager>();
 		highlightRuleManager = make_unique<HighlightRuleManager>(this);
+#ifndef _WIN32
+		finishActionManager = make_unique<FinishActionManager>(this);
+#endif
 
 		plainServerConfig = make_unique<ServerConfig>(settingsManager->getSettingItem(WebServerSettings::PLAIN_PORT), settingsManager->getSettingItem(WebServerSettings::PLAIN_BIND));
 		tlsServerConfig = make_unique<ServerConfig>(settingsManager->getSettingItem(WebServerSettings::TLS_PORT), settingsManager->getSettingItem(WebServerSettings::TLS_BIND));

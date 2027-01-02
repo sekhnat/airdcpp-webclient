@@ -39,7 +39,11 @@ if(TARGET airdcpp)
   target_link_libraries(settings_test PRIVATE airdcpp-webapi airdcpp ZLIB::ZLIB)
   add_test(NAME settings COMMAND settings_test)
 
-  set_tests_properties(dispatcher_queue user_commands settings PROPERTIES TIMEOUT 60)
+  add_executable(server_test ServerTest.cpp)
+  target_link_libraries(server_test PRIVATE airdcpp-webapi airdcpp)
+  add_test(NAME server COMMAND server_test)
+
+  set_tests_properties(dispatcher_queue user_commands settings server PROPERTIES TIMEOUT 60)
 
   if(BUILD_CORE_MODULES)
     add_executable(auto_search_test AutoSearchTest.cpp)
