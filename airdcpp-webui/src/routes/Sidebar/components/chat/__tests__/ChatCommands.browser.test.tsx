@@ -469,7 +469,7 @@ describe('Chat commands', () => {
     });
 
     test('should search, clear, close and send messages in third person', async () => {
-      const { run, navigate, chatApi, mockRequest } = await init();
+      const { run, navigate, chatApi, mockRequest, sessionStore } = await init();
       const onClear = mockRequest('DELETE', 'hubs/7/messages');
 
       run('/search  some file ');
@@ -479,8 +479,15 @@ describe('Chat commands', () => {
         { state: { searchString: 'some file' } },
       ]);
 
+      // Private messages should be removed as well
+      const { messages } = sessionStore.getState().hubs;
+      messages.addStatusMessage({ id: 1, type: 'private' } as API.StatusMessage, 7);
+      const getMessages = () => sessionStore.getState().hubs.messages.messages.get(7);
+      expect(getMessages()).toHaveLength(1);
+
       run('/cls');
       await waitFor(() => expect(onClear).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(getMessages()).toEqual([]));
 
       run('/close');
       expect(chatApi.removeSession).toHaveBeenCalledTimes(1);

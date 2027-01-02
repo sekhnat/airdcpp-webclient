@@ -45,6 +45,7 @@ export const HubFavoriteAction = {
 const HubClearChatAction = BuildClearChatAction(
   HubConstants.SESSIONS_URL,
   API.AccessEnum.HUBS_EDIT,
+  (sessionStore) => sessionStore.hubs,
 );
 
 const HubRemoveAction = BuildRemoveSessionAction(

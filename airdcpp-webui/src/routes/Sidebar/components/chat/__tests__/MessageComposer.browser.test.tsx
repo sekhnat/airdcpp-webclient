@@ -22,6 +22,7 @@ import {
 } from '@/tests/helpers/test-helpers';
 import { TempShareCreateResponse, TempShareItem1 } from '@/tests/mocks/api/share';
 import { formatTempShareDropdownItem } from '../TempShareDropdown';
+import { PrivateChatStoreSelector } from '@/stores/session/privateChatSessionSlice';
 import ShareConstants from '@/constants/ShareConstants';
 import { clickMenuItem, openIconMenu } from '@/tests/helpers/test-menu-helpers';
 import { waitDialogClosed } from '@/tests/helpers/test-dialog-helpers';
@@ -55,7 +56,11 @@ describe('Message composer', () => {
     };
 
     const onClear = vi.fn(() => Promise.resolve());
-    const mockChatCommands = buildChatCommands(API.AccessEnum.PRIVATE_CHAT_EDIT, onClear);
+    const mockChatCommands = buildChatCommands(
+      API.AccessEnum.PRIVATE_CHAT_EDIT,
+      onClear,
+      PrivateChatStoreSelector,
+    );
 
     const { commonData, server, ...other } = await getSocket();
 

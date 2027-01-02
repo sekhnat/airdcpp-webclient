@@ -99,6 +99,16 @@ export const createMessageSlice = () => {
         );
       },
 
+      clearMessages: (sessionId: API.IdType) => {
+        set(
+          produce<State>((state) => {
+            if (state.messages.has(sessionId)) {
+              state.messages.set(sessionId, []);
+            }
+          }),
+        );
+      },
+
       hasMessages: () => get().messages.size > 0,
       hasInitializedSessions: () => get().initializedSession.size > 0,
 

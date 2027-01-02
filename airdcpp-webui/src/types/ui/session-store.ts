@@ -61,6 +61,9 @@ export interface MessageSlice {
   updateSession: (sessionItem: Partial<MessageCounts>, sessionId: API.IdType) => void;
   removeSession: (sessionItem: SessionItemBase) => void;
 
+  // Remove all messages from the UI
+  clearMessages: (sessionId: API.IdType) => void;
+
   isSessionInitialized: (sessionId: API.IdType) => boolean;
   scroll: SessionScrollHandler;
 }

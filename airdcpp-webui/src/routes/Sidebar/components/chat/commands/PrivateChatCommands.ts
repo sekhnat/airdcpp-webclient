@@ -1,6 +1,7 @@
 import FavoriteUserConstants from '@/constants/FavoriteUserConstants';
 import PrivateChatConstants from '@/constants/PrivateChatConstants';
 import { clearPrivateChatMessages } from '@/services/api/PrivateChatApi';
+import { PrivateChatStoreSelector } from '@/stores/session/privateChatSessionSlice';
 
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
@@ -98,5 +99,6 @@ const SessionCommands: UI.ChatCommand<API.PrivateChat>[] = [
 export const PrivateChatCommands = buildChatCommands(
   API.AccessEnum.PRIVATE_CHAT_EDIT,
   clearPrivateChatMessages,
+  PrivateChatStoreSelector,
   SessionCommands,
 );

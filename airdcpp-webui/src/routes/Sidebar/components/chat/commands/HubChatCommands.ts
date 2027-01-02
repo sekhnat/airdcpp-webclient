@@ -3,6 +3,7 @@ import { PrivateChatAPIActions } from '@/actions/store/PrivateChatActions';
 import FavoriteHubConstants from '@/constants/FavoriteHubConstants';
 import HubConstants from '@/constants/HubConstants';
 import { clearHubChatMessages, sendHubPassword } from '@/services/api/HubApi';
+import { HubStoreSelector } from '@/stores/session/hubSessionSlice';
 
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
@@ -251,5 +252,6 @@ const SessionCommands: UI.ChatCommand<API.Hub>[] = [
 export const HubChatCommands = buildChatCommands(
   API.AccessEnum.HUBS_EDIT,
   clearHubChatMessages,
+  HubStoreSelector,
   SessionCommands,
 );

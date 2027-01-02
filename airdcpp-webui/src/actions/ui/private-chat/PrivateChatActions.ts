@@ -9,6 +9,7 @@ import { BuildClearChatAction } from '../decorators/ChatActionDecorator';
 const PrivateChatClearChatAction = BuildClearChatAction(
   PrivateChatConstants.SESSIONS_URL,
   API.AccessEnum.PRIVATE_CHAT_EDIT,
+  (sessionStore) => sessionStore.privateChats,
 );
 
 const PrivateChatRemoveAction = BuildRemoveSessionAction(

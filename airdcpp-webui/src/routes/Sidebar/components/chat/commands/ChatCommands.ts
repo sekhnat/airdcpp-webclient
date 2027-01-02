@@ -201,6 +201,7 @@ const createLimitHandler =
 export const buildChatCommands = (
   editAccess: API.AccessEnum,
   clearAPIAction: ClearHandler,
+  storeSelector: UI.MessageStoreSelector,
   sessionCommands: UI.ChatCommandList = [],
 ): UI.ChatCommandList => [
   {
@@ -209,7 +210,12 @@ export const buildChatCommands = (
     help: 'Clear message cache',
     category: UI.ChatCommandCategoryEnum.CHAT,
     access: editAccess,
-    handler: ({ chatSession, socket }) => clearAPIAction(chatSession.id, socket),
+    handler: async ({ chatSession, sessionStore, socket }) => {
+      await clearAPIAction(chatSession.id, socket);
+
+      // There is no event if there are only private messages
+      storeSelector(sessionStore).messages.clearMessages(chatSession.id);
+    },
   },
   {
     name: 'me',

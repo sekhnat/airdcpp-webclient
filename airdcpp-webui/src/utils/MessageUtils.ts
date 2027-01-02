@@ -4,15 +4,35 @@ import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 import { appendInstanceId, UIInstanceId } from '@/context/InstanceContext';
 
+// Private messages (such as command results) exist only in the UI
+const isCached = ({ log_message }: UI.MessageListItem) =>
+  log_message?.type !== API.StatusMessageTypeEnum.PRIVATE &&
+  log_message?.type !== API.StatusMessageTypeEnum.SPAM;
+
 // Remove the oldest messages to match the maximum cache count
 const checkSplice = (
   messages: UI.MessageListItem[] | undefined,
   maxCacheMessageCount: number,
 ) => {
   if (messages) {
-    const toRemove = messages.length - maxCacheMessageCount;
+    let toRemove = messages.filter(isCached).length - maxCacheMessageCount;
     if (toRemove > 0) {
-      return update(messages, { $splice: [[0, toRemove]] });
+      if (maxCacheMessageCount === 0) {
+        // Messages were cleared
+        return [];
+      }
+
+      // Uncached messages between the removed ones are removed as well
+      let removeCount = 0;
+      while (toRemove > 0) {
+        if (isCached(messages[removeCount])) {
+          toRemove--;
+        }
+
+        removeCount++;
+      }
+
+      return update(messages, { $splice: [[0, removeCount]] });
     }
   }
 
