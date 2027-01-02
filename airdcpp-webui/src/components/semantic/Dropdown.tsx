@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import DropdownCaption from './DropdownCaption';
@@ -63,9 +63,13 @@ const Dropdown: React.FC<DropdownProps> = ({
 
   // Keep latest visibility for external (jQuery) callbacks
   const visibleRef = useRef(visible);
-  useEffect(() => {
+  useLayoutEffect(() => {
     visibleRef.current = visible;
   }, [visible]);
+
+  // Removes the menu content after the hide animation
+  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hideTimeoutRef.current), []);
 
   const computedIcon = useMemo<IconType>(() => {
     if (triggerIcon !== undefined) {
@@ -95,8 +99,11 @@ const Dropdown: React.FC<DropdownProps> = ({
       // Use latest visibility via ref; cancel first show to mount children
       // This will allow Fomantic UI to get the correct dimensions and positioning
       onShow: () => {
+        // The content must be kept if the menu is reopened before it was removed
+        clearTimeout(hideTimeoutRef.current);
+        setVisible(true);
+
         if (!visibleRef.current) {
-          setVisible(true);
           return false; // prevent FUI from showing before children mount
         }
         // allow show normally on subsequent call
@@ -105,7 +112,11 @@ const Dropdown: React.FC<DropdownProps> = ({
 
       onHide: () => {
         // Wait for hide animation before unmounting menu content
-        setTimeout(() => setVisible(false), AnimationConstants.dropdown);
+        clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = setTimeout(
+          () => setVisible(false),
+          AnimationConstants.dropdown,
+        );
       },
 
       //debug: true,
@@ -134,7 +145,7 @@ const Dropdown: React.FC<DropdownProps> = ({
 
   useEffect(() => {
     if (visible && rootRef.current) {
-      $(rootRef.current).dropdown('toggle');
+      $(rootRef.current).dropdown('show');
     }
   }, [visible]);
 
