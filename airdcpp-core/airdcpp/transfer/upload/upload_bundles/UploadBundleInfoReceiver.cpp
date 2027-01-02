@@ -253,7 +253,6 @@ void UploadBundleInfoReceiver::changeBundle(const AdcCommand& cmd) {
 	}
 
 	auto b = findByBundleToken(bundleToken);
-	dcassert(b);
 	if (!b) {
 		dbgMsg("change command received, bundle " + bundleToken + " doesn't exist", LogMessage::SEV_WARNING);
 		return;
