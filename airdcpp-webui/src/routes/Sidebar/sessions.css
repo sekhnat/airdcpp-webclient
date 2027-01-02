@@ -224,3 +224,18 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
+
+.session-container.horizontal .session-list-buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.session-container.horizontal .session-list-buttons > .fluid.button {
+  flex: 1;
+  min-width: 0;
+}
+
+.session-container.horizontal .session-list-buttons > .ui.dropdown {
+  margin: 0;
+}

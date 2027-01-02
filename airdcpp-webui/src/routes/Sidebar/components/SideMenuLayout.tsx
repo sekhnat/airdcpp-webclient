@@ -1,11 +1,14 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import LayoutHeader from '@/components/semantic/LayoutHeader';
+import Dropdown from '@/components/semantic/Dropdown';
 import { Grid } from '@/components/semantic/Grid';
 
 import * as UI from '@/types/ui';
 import { SessionMainLayoutProps } from './types';
 import { noMouseFocusProps } from '@/utils/BrowserUtils';
+import { translate } from '@/utils/TranslationUtils';
 
 // Define a static ID for the content panel so the tabs can control it.
 const CONTENT_PANEL_ID = 'session-content-panel';
@@ -22,7 +25,10 @@ const SideMenuLayout = <
   children,
   itemHeaderDescription,
   onKeyDown,
+  listActionMenuGetter,
 }: SessionMainLayoutProps<SessionT, SessionApiT, UIActionsT>) => {
+  const { t } = useTranslation();
+  const listActions = listActionMenuGetter();
   const newButton = newButtonGetter({
     role: 'tab',
     'aria-controls': CONTENT_PANEL_ID,
@@ -43,7 +49,18 @@ const SideMenuLayout = <
     <Grid className="session-container horizontal" onKeyDown={onKeyDown}>
       {/* This <nav> element provides a navigation landmark for screen readers */}
       <nav className="four wide column menu-column" aria-label="Session items">
-        {newButton}
+        <div className="session-list-buttons">
+          {newButton}
+          {!!listActions && (
+            <Dropdown
+              button={true}
+              triggerIcon="ellipsis vertical"
+              label={translate('Session actions', t, UI.Modules.COMMON)}
+            >
+              {listActions}
+            </Dropdown>
+          )}
+        </div>
         {!!sessionMenuItems.length && (
           <div
             className="ui vertical secondary menu"

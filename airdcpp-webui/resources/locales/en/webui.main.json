@@ -481,7 +481,8 @@
       "up": "Up",
       "offlineMessage": "No connected hubs",
       "loading": "Loading"
-    }
+    },
+    "sessionActions": "Session actions"
   },
   "hubs": {
     "table": {
@@ -529,7 +530,9 @@
     "passwordRequired": "Password required",
     "password": "Password",
     "submit": "Submit",
-    "passwordPromptHelp": "This usually means that there's a registered account associated with your nick. If you don't remember having a registered account in this hub, there may be someone else using the same nick."
+    "passwordPromptHelp": "This usually means that there's a registered account associated with your nick. If you don't remember having a registered account in this hub, there may be someone else using the same nick.",
+    "reconnectDisconnected": "Reconnect disconnected",
+    "closeDisconnected": "Close disconnected"
   },
   "queue": {
     "table": {
@@ -1355,7 +1358,8 @@
       "actions": {
         "viewMessage": "View message"
       }
-    }
+    },
+    "closeOffline": "Close offline"
   },
   "home": {
     "newUserIntro": "Information for new user",

@@ -4,6 +4,7 @@ import SessionMenuItem from './SessionMenuItem';
 
 import Icon from '@/components/semantic/Icon';
 
+import NotificationActions from '@/actions/NotificationActions';
 import IconConstants from '@/constants/IconConstants';
 import MenuItemLink from '@/components/semantic/MenuItemLink';
 
@@ -116,7 +117,7 @@ export const useComponents = <
 
     // Other
     getSessionActionMenuItems: () => {
-      const { items, hasEditAccess } = props;
+      const { items, hasEditAccess, listActions = [] } = props;
       if (!hasEditAccess || items.length === 0) {
         return null;
       }
@@ -126,11 +127,28 @@ export const useComponents = <
         items.forEach((session) => sessionApi.removeSession(session, socket));
       };
 
-      return (
+      return [
+        ...listActions
+          .filter(({ filter }) => items.some(filter))
+          .map(({ id, caption, icon, filter, handler }) => (
+            <MenuItemLink
+              key={id}
+              icon={icon}
+              onClick={() => {
+                items.filter(filter).forEach((session) => {
+                  handler(session, socket).catch((e) =>
+                    NotificationActions.apiError(caption, e),
+                  );
+                });
+              }}
+            >
+              {caption}
+            </MenuItemLink>
+          )),
         <MenuItemLink key="close" onClick={handleCloseAll} icon={IconConstants.REMOVE}>
           {translate('Close all', t, UI.Modules.COMMON)}
-        </MenuItemLink>
-      );
+        </MenuItemLink>,
+      ];
     },
     getNewButton: (menuItemProps?: Partial<RouterMenuItemLinkProps>) => {
       const { newCaption, hasEditAccess } = props;

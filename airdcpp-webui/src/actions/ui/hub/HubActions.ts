@@ -1,3 +1,4 @@
+import { HubAPIActions } from '@/actions/store/HubActions';
 import HubConstants from '@/constants/HubConstants';
 
 import { BuildClearChatAction } from '../decorators/ChatActionDecorator';
@@ -17,7 +18,7 @@ const handleFavorite: UI.ActionHandler<API.Hub> = ({ itemData: hub, socket }) =>
 };
 
 const handleReconnect: UI.ActionHandler<API.Hub> = ({ itemData: hub, socket }) => {
-  return socket.post(`${HubConstants.SESSIONS_URL}/${hub.id}/reconnect`);
+  return HubAPIActions.reconnect(hub, socket);
 };
 
 export const HubReconnectAction = {

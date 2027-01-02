@@ -3,6 +3,8 @@
 import { IconType } from '@/components/semantic/Icon';
 import { RouterMenuItemLinkProps } from '@/components/semantic/RouterMenuItemLink';
 
+import { APISocket } from '@/services/SocketService';
+
 import * as API from '@/types/api';
 import * as UI from '@/types/ui';
 
@@ -15,6 +17,15 @@ export interface SessionLayoutLabels {
 
   // Label for button that opens a new session
   newIcon?: IconType;
+}
+
+// Action for several sessions, shown only when there are matching ones
+export interface SessionListAction<SessionT extends UI.SessionItemBase> {
+  id: string;
+  caption: string;
+  icon: IconType;
+  filter: (session: SessionT) => boolean;
+  handler: (session: SessionT, socket: APISocket) => Promise<any>;
 }
 
 export interface SessionLayoutManageProps<
@@ -43,6 +54,9 @@ export interface SessionLayoutManageProps<
 
   sessionStoreSelector: UI.SessionStoreSelector;
 
+  // Actions for closing/updating several sessions at once
+  listActions?: SessionListAction<SessionT>[];
+
   remoteMenuId: string;
 }
 
@@ -67,7 +81,9 @@ export interface SessionMainLayoutProps<
   SessionT extends UI.SessionItemBase,
   SessionApiT extends object = UI.EmptyObject,
   UIActionsT extends UI.ActionListType<UI.SessionItemBase> = UI.EmptyObject,
-> extends Pick<
+>
+  extends
+    Pick<
       SessionLayoutManageProps<SessionT, SessionApiT, UIActionsT>,
       'sessionStoreSelector'
     >,

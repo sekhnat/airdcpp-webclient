@@ -6,6 +6,8 @@ import { TextDecorator } from '@/components/text';
 
 import SessionLayout from '@/routes/Sidebar/components/SessionLayout';
 
+import { SessionListAction } from '@/routes/Sidebar/components/types';
+
 import { hubOnlineStatusToColor } from '@/utils/TypeConvert';
 
 import HubSession from '@/routes/Sidebar/routes/Hubs/components/HubSession';
@@ -52,6 +54,27 @@ const parseNumericId = (params: Readonly<Params<string>>) => {
 };
 const sessionActions = ['reconnect', 'clearChat', 'favorite'];
 
+const isDisconnected = ({ connect_state }: API.Hub) =>
+  connect_state.id === API.HubConnectStateEnum.DISCONNECTED ||
+  connect_state.id === API.HubConnectStateEnum.KEYPRINT_ERROR;
+
+const getListActions = (sessionT: UI.ModuleTranslator): SessionListAction<API.Hub>[] => [
+  {
+    id: 'reconnectDisconnected',
+    caption: sessionT.translate('Reconnect disconnected'),
+    icon: IconConstants.REFRESH_COLORED,
+    filter: isDisconnected,
+    handler: HubAPIActions.reconnect,
+  },
+  {
+    id: 'closeDisconnected',
+    caption: sessionT.translate('Close disconnected'),
+    icon: IconConstants.REMOVE,
+    filter: isDisconnected,
+    handler: HubAPIActions.removeSession,
+  },
+];
+
 const Hubs: React.FC<SessionProviderDecoratorChildProps<API.Hub>> = (props) => {
   const { params, sessionT, ...other } = props;
   return (
@@ -70,6 +93,7 @@ const Hubs: React.FC<SessionProviderDecoratorChildProps<API.Hub>> = (props) => {
       sessionT={sessionT}
       sessionStoreSelector={HubStoreSelector}
       remoteMenuId={MenuConstants.HUB}
+      listActions={getListActions(sessionT)}
       {...ItemHandler}
       {...other}
     />

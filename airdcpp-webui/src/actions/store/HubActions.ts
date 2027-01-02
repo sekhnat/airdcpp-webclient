@@ -1,5 +1,7 @@
 import HubConstants from '@/constants/HubConstants';
 
+import { APISocket } from '@/services/SocketService';
+
 import * as API from '@/types/api';
 // import * as UI from '@/types/ui';
 
@@ -22,8 +24,13 @@ const createSession = SessionCreatorDecorator<API.Hub, CreateSessionProps>({
   },
 });
 
+const reconnect = (hub: API.Hub, socket: APISocket) => {
+  return socket.post(`${HubConstants.SESSIONS_URL}/${hub.id}/reconnect`);
+};
+
 export const HubAPIActions = {
   createSession,
+  reconnect,
   ...ChatActionDecorator(HubConstants.SESSIONS_URL),
   ...SessionActionDecorator(HubConstants.SESSIONS_URL),
 };

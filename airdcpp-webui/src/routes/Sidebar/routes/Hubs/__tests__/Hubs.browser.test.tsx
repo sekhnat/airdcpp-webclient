@@ -17,6 +17,7 @@ import { VIEW_FIXED_HEIGHT } from '@/tests/render/test-containers';
   waitForData,
   waitForUrl,
 } from '@/tests/helpers/test-helpers';*/
+import { clickMenuItem, openIconMenu } from '@/tests/helpers/test-menu-helpers';
 import { getMockServer, MockServer } from '@/tests/mocks/mock-server';
 import { getHistoryUrl } from '@/routes/Sidebar/components/RecentLayout';
 import HistoryConstants, { HistoryEntryEnum } from '@/constants/HistoryConstants';
@@ -311,6 +312,62 @@ describe('Hubs', () => {
     );
 
     await waitFor(() => expect(getByText(Hub1MessageMe.text)).toBeTruthy());
+  });
+
+  test('should run actions for disconnected hubs', async () => {
+    const renderResult = await renderLayout();
+    const { queryByText, mockStoreListeners, queryByRole } = renderResult;
+    const { sessionStore, router } = renderResult;
+
+    const onReconnect = vi.fn();
+    const onRemove = vi.fn();
+    for (const { id } of [HubADC1, HubADC2, HubADC3, HubNMDC1]) {
+      const sessionUrl = `${HubConstants.SESSIONS_URL}/${id}`;
+      server.addRequestHandler('POST', `${sessionUrl}/reconnect`, undefined, () =>
+        onReconnect(id),
+      );
+      server.addRequestHandler('DELETE', sessionUrl, undefined, () => onRemove(id));
+    }
+
+    await waitMessageSessionsLoaded(queryByText);
+
+    const disconnectedIds = sessionStore
+      .getState()
+      .hubs.sessions!.filter(
+        ({ connect_state }) => connect_state.id === API.HubConnectStateEnum.DISCONNECTED,
+      )
+      .map(({ id }) => id);
+    expect(disconnectedIds).toContain(HubADC2.id);
+    expect(disconnectedIds).not.toContain(HubADC1.id);
+
+    await openIconMenu('Session actions', renderResult);
+    await clickMenuItem('Reconnect disconnected', renderResult);
+    await waitFor(() =>
+      expect(onReconnect.mock.calls.map(([id]) => id)).toEqual(disconnectedIds),
+    );
+
+    await openIconMenu('Session actions', renderResult);
+    await clickMenuItem('Close disconnected', renderResult);
+    await waitFor(() =>
+      expect(onRemove.mock.calls.map(([id]) => id)).toEqual(disconnectedIds),
+    );
+
+    // Nothing is disconnected
+    for (const id of disconnectedIds) {
+      mockStoreListeners.hub.updated.fire(
+        { id, connect_state: { id: API.HubConnectStateEnum.CONNECTING, str: '' } },
+        id,
+      );
+    }
+
+    await openIconMenu('Session actions', renderResult);
+    await waitFor(() =>
+      expect(queryByRole('menuitem', { name: 'Close disconnected' })).toBeNull(),
+    );
+    expect(queryByRole('menuitem', { name: 'Reconnect disconnected' })).toBeNull();
+    expect(queryByRole('menuitem', { name: 'Close all' })).toBeTruthy();
+
+    await navigateToUrl('/', router);
   });
 
   describe('prompts', () => {

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import SessionLayout from '@/routes/Sidebar/components/SessionLayout';
+import { SessionListAction } from '@/routes/Sidebar/components/types';
 import UserItemHandlerDecorator from '@/routes/Sidebar/decorators/UserItemHandlerDecorator';
 
 import MessageNew from '@/routes/Sidebar/routes/Messages/components/MessageNew';
@@ -24,6 +25,18 @@ import '../style.css';
 
 const sessionActions = ['clearChat'];
 
+const getListActions = (
+  sessionT: UI.ModuleTranslator,
+): SessionListAction<API.PrivateChat>[] => [
+  {
+    id: 'closeOffline',
+    caption: sessionT.translate('Close offline'),
+    icon: IconConstants.REMOVE,
+    filter: ({ user }) => user.flags.includes('offline'),
+    handler: PrivateChatAPIActions.removeSession,
+  },
+];
+
 const Messages: React.FC<SessionProviderDecoratorChildProps<API.PrivateChat>> = (
   props,
 ) => {
@@ -44,6 +57,7 @@ const Messages: React.FC<SessionProviderDecoratorChildProps<API.PrivateChat>> = 
       newLayout={MessageNew}
       sessionT={sessionT}
       remoteMenuId={MenuConstants.PRIVATE_CHAT}
+      listActions={getListActions(sessionT)}
       {...UserItemHandlerDecorator(['browse', 'ignore', 'unignore', 'grant'])}
       {...other}
     />
