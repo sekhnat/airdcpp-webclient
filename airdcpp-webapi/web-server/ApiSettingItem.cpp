@@ -223,6 +223,15 @@ namespace webserver {
 		{ SettingsManager::AUTOSEARCH_EXPIRE_DAYS, { 0, 10000 } },
 		{ SettingsManager::AS_DELAY_HOURS, { 0, 10000 } },
 
+		{ SettingsManager::DISCONNECT_SPEED, { 1, MAX_INT_VALUE } },
+		{ SettingsManager::DISCONNECT_TIME, { 1, 86400 } },
+		{ SettingsManager::DISCONNECT_MIN_SOURCES, { 1, 1000 } },
+		{ SettingsManager::AUTOPRIO_INTERVAL, { 1, 86400 } },
+		{ SettingsManager::RECENT_BUNDLE_HOURS, { 0, 10000 } },
+		{ SettingsManager::MAX_RUNNING_BUNDLES, { 0, 1000 } },
+		{ SettingsManager::DOWNCONN_PER_SEC, { 0, 100 } },
+		{ SettingsManager::EXTRA_PARTIAL_SLOTS, { 0, 100 } },
+
 		// No validation for other enums at the moment but negative value would cause issues otherwise...
 		{ SettingsManager::INCOMING_CONNECTIONS, { SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_LAST } },
 		{ SettingsManager::INCOMING_CONNECTIONS6, { SettingsManager::INCOMING_DISABLED, SettingsManager::INCOMING_LAST } },

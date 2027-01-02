@@ -33,7 +33,13 @@ if(TARGET airdcpp)
   target_include_directories(user_command_test PRIVATE "$<TARGET_PROPERTY:airdcpp,SOURCE_DIR>/airdcpp")
   add_test(NAME user_commands COMMAND user_command_test)
 
-  set_tests_properties(dispatcher_queue user_commands PROPERTIES TIMEOUT 60)
+  # Uses the setting definitions of the API
+  find_package(ZLIB REQUIRED)
+  add_executable(settings_test SettingsTest.cpp)
+  target_link_libraries(settings_test PRIVATE airdcpp-webapi airdcpp ZLIB::ZLIB)
+  add_test(NAME settings COMMAND settings_test)
+
+  set_tests_properties(dispatcher_queue user_commands settings PROPERTIES TIMEOUT 60)
 
   if(BUILD_CORE_MODULES)
     add_executable(auto_search_test AutoSearchTest.cpp)
