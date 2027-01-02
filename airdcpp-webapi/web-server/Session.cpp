@@ -36,6 +36,7 @@
 #include <api/HighlightRuleApi.h>
 #include <api/HistoryApi.h>
 #include <api/HubApi.h>
+#include <api/LogApi.h>
 #include <api/MenuApi.h>
 #include <api/PrivateChatApi.h>
 #include <api/PublicHubApi.h>
@@ -87,6 +88,7 @@ namespace webserver {
 		ADD_MODULE("highlight_rules", HighlightRuleApi);
 		ADD_MODULE("histories", HistoryApi);
 		ADD_MODULE("hubs", HubApi);
+		ADD_MODULE("logs", LogApi);
 		ADD_MODULE("menus", MenuApi);
 		ADD_MODULE("private_chat", PrivateChatApi);
 		ADD_MODULE("queue", QueueApi);
