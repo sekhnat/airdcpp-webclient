@@ -118,6 +118,7 @@ public:
 	IGETSET(uint64_t, start, Start, 0);						// time that is being reset every time when a waiting the bundle gets running downloads
 	IGETSET(uint64_t, lastSearchTick, LastSearchTick, 0);	// last tick when the bundle was searched for
 	IGETSET(bool, seqOrder, SeqOrder, false);				// using an alphabetical downloading order for files (not enabled by default for fresh bundles)
+	IGETSET(bool, customSeqOrder, CustomSeqOrder, false);	// the downloading order was chosen by the user and it's saved with the bundle
 
 	IGETSET(int64_t, actual, Actual, 0); 
 	IGETSET(int64_t, speed, Speed, 0);					// the speed calculated on every second in downloadmanager

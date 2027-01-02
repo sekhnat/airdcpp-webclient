@@ -622,6 +622,15 @@ void Bundle::save() {
 		string tmp;
 		string b32tmp;
 
+		auto saveOptions = [&] {
+			f.write(LIT("\" DropSlowSources=\""));
+			f.write(Util::toString(isSet(FLAG_AUTODROP)));
+			if (customSeqOrder) {
+				f.write(LIT("\" Sequential=\""));
+				f.write(Util::toString(seqOrder));
+			}
+		};
+
 		auto saveFiles = [&] {
 			for (const auto& q : finishedFiles) {
 				q->save(f, tmp, b32tmp);
@@ -645,6 +654,7 @@ void Bundle::save() {
 				f.write(LIT("\" ResumeTime=\""));
 				f.write(Util::toString(resumeTime));
 			}
+			saveOptions();
 			f.write(LIT("\">\r\n"));
 			saveFiles();
 			f.write(LIT("</File>\r\n"));
@@ -672,6 +682,7 @@ void Bundle::save() {
 				f.write(LIT("\" ResumeTime=\""));
 				f.write(Util::toString(resumeTime));
 			}
+			saveOptions();
 
 			f.write(LIT("\">\r\n"));
 

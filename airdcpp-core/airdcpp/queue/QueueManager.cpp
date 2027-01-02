@@ -1425,6 +1425,8 @@ void QueueManager::toggleSlowDisconnectBundle(QueueToken aBundleToken) noexcept 
 		} else {
 			b->setFlag(Bundle::FLAG_AUTODROP);
 		}
+
+		b->setDirty();
 	}
 }
 
@@ -2382,12 +2384,22 @@ public:
 	void loadSegment(StringPairList& attribs, bool simple);
 
 	Priority validatePrio(const string& aPrio) const;
+
+	// Choices of the user, the default values are used if there are none
+	struct BundleOptions {
+		optional<bool> dropSlowSources;
+		optional<bool> sequential;
+	};
+
+	static BundleOptions parseBundleOptions(StringPairList& attribs);
+	static void setBundleOptions(const BundlePtr& aBundle, const BundleOptions& aOptions) noexcept;
 private:
 	struct FileBundleInfo {
 		QueueToken token = 0;
 		time_t date = 0;
 		time_t resumeTime = 0;
 		bool addedByAutosearch = false;
+		BundleOptions options;
 	};
 
 	QueueItemPtr curFile = nullptr;
@@ -2506,6 +2518,8 @@ static const string sTimeFinished = "TimeFinished";
 static const string sLastSource = "LastSource";
 static const string sAddedByAutoSearch = "AddedByAutoSearch";
 static const string sResumeTime = "ResumeTime";
+static const string sDropSlowSources = "DropSlowSources";
+static const string sSequential = "Sequential";
 
 Priority QueueLoader::validatePrio(const string& aPrio) const {
 	int prio = Util::toInt(aPrio);
@@ -2520,12 +2534,41 @@ Priority QueueLoader::validatePrio(const string& aPrio) const {
 	return static_cast<Priority>(prio);
 }
 
+QueueLoader::BundleOptions QueueLoader::parseBundleOptions(StringPairList& attribs) {
+	const auto parseOption = [&](const string& aName) -> optional<bool> {
+		const auto& value = getAttrib(attribs, aName, 5);
+		if (value.empty()) {
+			return nullopt;
+		}
+
+		return Util::toBool(Util::toInt(value));
+	};
+
+	return { parseOption(sDropSlowSources), parseOption(sSequential) };
+}
+
+void QueueLoader::setBundleOptions(const BundlePtr& aBundle, const BundleOptions& aOptions) noexcept {
+	if (aOptions.dropSlowSources) {
+		if (*aOptions.dropSlowSources) {
+			aBundle->setFlag(Bundle::FLAG_AUTODROP);
+		} else {
+			aBundle->unsetFlag(Bundle::FLAG_AUTODROP);
+		}
+	}
+
+	if (aOptions.sequential) {
+		aBundle->setSeqOrder(*aOptions.sequential);
+		aBundle->setCustomSeqOrder(true);
+	}
+}
+
 void QueueLoader::createFileBundle(QueueItemPtr& aQI, QueueToken aToken) {
 	if (ConnectionManager::getInstance()->tokens.addToken(Util::toString(aToken), CONNECTION_TYPE_DOWNLOAD)) {
 		curBundle = make_shared<Bundle>(aQI, curFileBundleInfo.date, aToken, false);
 		curBundle->setTimeFinished(aQI->getTimeFinished());
 		curBundle->setAddedByAutoSearch(curFileBundleInfo.addedByAutosearch);
 		curBundle->setResumeTime(curFileBundleInfo.resumeTime);
+		setBundleOptions(curBundle, curFileBundleInfo.options);
 
 		qm->bundleQueue.addBundleItem(aQI, curBundle);
 	} else {
@@ -2561,6 +2604,7 @@ void QueueLoader::loadDirectoryBundle(StringPairList& attribs, bool) {
 		curBundle->setTimeFinished(finished);
 		curBundle->setAddedByAutoSearch(b_autoSearch);
 		curBundle->setResumeTime(b_resumeTime);
+		setBundleOptions(curBundle, parseBundleOptions(attribs));
 	} else {
 		throw Exception("Duplicate bundle token");
 	}
@@ -2584,6 +2628,7 @@ void QueueLoader::loadFileBundle(StringPairList& attribs, bool) {
 		info.date = Util::toTimeT(getAttrib(attribs, sDate, 2));
 		info.addedByAutosearch = Util::toBool(Util::toInt(getAttrib(attribs, sAddedByAutoSearch, 3)));
 		info.resumeTime = Util::toTimeT(getAttrib(attribs, sResumeTime, 4));
+		info.options = parseBundleOptions(attribs);
 		curFileBundleInfo = std::move(info);
 	}
 
@@ -3901,6 +3946,8 @@ void QueueManager::onUseSeqOrder(const BundlePtr& b) noexcept {
 
 	WLock l (cs);
 	b->setSeqOrder(!b->getSeqOrder());
+	b->setCustomSeqOrder(true);
+	b->setDirty();
 	auto ql = b->getQueueItems(); // copy is required
 	for (const auto& q: ql) {
 		if (!q->isPausedPrio()) {
