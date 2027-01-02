@@ -4,7 +4,7 @@ import { Routes } from 'react-router';
 import SiteHeader from '@/components/main/SiteHeader';
 import MainNavigation from '@/components/main/navigation/MainNavigationMobile';
 
-import { parseRoutes } from '@/routes/Routes';
+import { HiddenRoutes, parseRoutes } from '@/routes/Routes';
 
 import { MainLayoutProps } from './AuthenticatedApp';
 import { MenuIcon } from '@/components/action-menu';
@@ -43,7 +43,12 @@ const MainLayoutMobile: React.FC<MainLayoutProps> = memo(
           </SiteHeader>
           <div className="site-content">
             <Routes>
-              {parseRoutes([...primaryRoutes, ...secondaryRoutes, ...sidebarRoutes])}
+              {parseRoutes([
+                ...primaryRoutes,
+                ...secondaryRoutes,
+                ...sidebarRoutes,
+                ...HiddenRoutes,
+              ])}
             </Routes>
           </div>
         </div>

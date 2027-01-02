@@ -160,6 +160,17 @@ export const SecondaryRoutes = [
   },
 ];
 
+// Not shown in menus
+export const HiddenRoutes: RouteItem[] = [
+  {
+    title: 'Setup',
+    path: '/setup',
+    icon: IconConstants.SETTINGS,
+    access: API.AccessEnum.SETTINGS_EDIT,
+    component: lazy(() => import(/* webpackChunkName: "setup" */ '@/routes/Setup')),
+  },
+];
+
 export const SidebarRoutes: RouteItem[] = [
   {
     title: 'Hubs',

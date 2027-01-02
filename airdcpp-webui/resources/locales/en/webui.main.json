@@ -851,7 +851,8 @@
           "settingProfileHelp2": "The client is used for transferring files in local network (e.g. LAN parties) or in another closed network (e.g. university network)",
           "languageFileHelpRestart": "The application must be restarted for the new language to take effect.",
           "languageFileHelpTranslate": "If you want to help with improving the existing translations or translate the application into a new language, please see the <url>instructions for translators</url>."
-        }
+        },
+        "openTheSetupWizard": "Open the setup wizard"
       },
       "ignoredUsers": {
         "user": "User",
@@ -1476,7 +1477,8 @@
   },
   "home": {
     "newUserIntro": "Information for new user",
-    "newUserIntroDesc": "<0><0>Add a few directories that are shared to other users from the <1>Share</1> page.</0><1>You might want to go through at least each main page of <1>the client settings</1> before you start.  <3>It's important that you <1>configure your connection speed</1> correctly because the client won't be able to utilize your bandwidth efficiently otherwise.</3></1><2>Find hubs to connect to from the <1>Public hubs</1> page.</2></0><1>Visit the <1>home page</1> for more information about the client and its features.</1><2>If you have questions, you may post them on the <1>GitHub tracker</1> or join the dev/support hub: <3></3></2>"
+    "newUserIntroDesc": "<0><0>Add a few directories that are shared to other users from the <1>Share</1> page.</0><1>You might want to go through at least each main page of <1>the client settings</1> before you start.  <3>It's important that you <1>configure your connection speed</1> correctly because the client won't be able to utilize your bandwidth efficiently otherwise.</3></1><2>Find hubs to connect to from the <1>Public hubs</1> page.</2></0><1>Visit the <1>home page</1> for more information about the client and its features.</1><2>If you have questions, you may post them on the <1>GitHub tracker</1> or join the dev/support hub: <3></3></2>",
+    "startSetup": "Start setup"
   },
   "hash": {
     "actions": {
@@ -1832,5 +1834,28 @@
     "newestResults": "Showing the newest {{total}} matching lines",
     "allResults": "{{total}} matching lines",
     "searchFromTheFile": "Search from the file"
+  },
+  "setup": {
+    "user": "User",
+    "profile": "Profile",
+    "connectionSpeed": "Connection speed",
+    "connectivity": "Connectivity",
+    "files": "Files",
+    "finish": "Finish",
+    "setup": "Setup",
+    "steps": "Steps",
+    "skipSetup": "Skip setup",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "sharedDirectories": "Shared directories",
+    "nothingIsSharedYet": "Nothing is shared yet",
+    "configureTheConnectivityManually": "Configure the connectivity manually",
+    "setupIsFinished": "Setup is finished",
+    "findHubsToConnectTo": "Find hubs to connect to",
+    "viewAllSettings": "View all settings",
+    "youAreNotAllowedToChangeTheSettings": "You are not allowed to change the settings",
+    "connectivityHelp": "Other users can connect to you only if the ports are open. Keep the automatic detection enabled unless you have problems with it.",
+    "shareHelp": "Many hubs require that you share something. Share only directories whose whole content may be downloaded by other users."
   }
 }

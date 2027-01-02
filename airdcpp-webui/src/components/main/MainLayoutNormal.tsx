@@ -6,7 +6,7 @@ import MainNavigation from '@/components/main/navigation/MainNavigationNormal';
 import SideMenu from '@/components/main/navigation/SideMenu';
 import SiteHeader from '@/components/main/SiteHeader';
 
-import { parseRoutes } from '@/routes/Routes';
+import { HiddenRoutes, parseRoutes } from '@/routes/Routes';
 
 import Sidebar from '@/routes/Sidebar/components/Sidebar';
 import { useSidebarEffect } from '@/effects';
@@ -47,7 +47,7 @@ const MainLayout: React.FC<MainLayoutProps> = (props) => {
           </SiteHeader>
           <div className="ui site-content">
             <Routes location={mainLocation}>
-              {parseRoutes([...primaryRoutes, ...secondaryRoutes])}
+              {parseRoutes([...primaryRoutes, ...secondaryRoutes, ...HiddenRoutes])}
             </Routes>
           </div>
         </div>

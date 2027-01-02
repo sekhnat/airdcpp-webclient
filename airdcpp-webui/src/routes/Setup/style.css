@@ -1,0 +1,50 @@
+.setup-page {
+  max-width: 800px;
+  margin: 0 auto !important;
+}
+
+.setup-page .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0 0 20px;
+  padding: 0 0 10px 1.3em;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.setup-page .steps li {
+  opacity: 0.6;
+  margin-right: 1em;
+}
+
+.setup-page .steps li.completed {
+  opacity: 0.85;
+}
+
+.setup-page .steps li.active {
+  opacity: 1;
+  font-weight: bold;
+}
+
+.setup-page .step-content {
+  margin-bottom: 20px;
+}
+
+.setup-page .step-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.setup-page .step-buttons .right {
+  margin-left: auto;
+}
+
+.setup-page .shared-directories {
+  overflow-wrap: anywhere;
+}
+
+.setup-page .shared-directories .size {
+  opacity: 0.7;
+}

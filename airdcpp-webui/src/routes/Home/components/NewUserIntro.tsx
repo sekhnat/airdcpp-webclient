@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import LinkConstants from '@/constants/LinkConstants';
 
 import ActionButton from '@/components/ActionButton';
@@ -15,10 +15,16 @@ import { useSession } from '@/context/AppStoreContext';
 import { Trans } from 'react-i18next';
 import { toI18nKey } from '@/utils/TranslationUtils';
 
+import * as API from '@/types/api';
 import * as UI from '@/types/ui';
+
+import Button from '@/components/semantic/Button';
+import IconConstants from '@/constants/IconConstants';
+import { hasAccess } from '@/utils/AuthUtils';
 
 const NewUserIntro = () => {
   const session = useSession();
+  const navigate = useNavigate();
   if (!session.wizard_pending) {
     return null;
   }
@@ -62,6 +68,18 @@ const NewUserIntro = () => {
               join the dev/support hub: <TextDecorator text={ LinkConstants.DEV_HUB_URL }/>
             </p>
           </Trans>
+          {hasAccess(session, API.AccessEnum.SETTINGS_EDIT) && (
+            <Button
+              className="primary"
+              icon={IconConstants.SETTINGS}
+              caption={
+                <Trans i18nKey={toI18nKey('startSetup', UI.Modules.HOME)}>
+                  Start setup
+                </Trans>
+              }
+              onClick={() => navigate('/setup')}
+            />
+          )}
           <ActionButton
             action={LoginNewUserIntroSeenAction}
             moduleData={LoginActionModule}

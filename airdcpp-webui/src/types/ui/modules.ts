@@ -18,6 +18,7 @@ export const enum Modules {
   RSS = 'rss',
   PUBLIC_HUBS = 'publicHubs',
   LOGS = 'logs',
+  SETUP = 'setup',
   WIDGETS = 'widgets',
 
   FILELISTS = 'filelists',

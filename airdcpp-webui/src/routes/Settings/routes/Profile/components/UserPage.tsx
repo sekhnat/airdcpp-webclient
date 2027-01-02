@@ -9,10 +9,11 @@ import { toFormI18nKey } from '@/utils/FormUtils';
 import ExternalLink from '@/components/ExternalLink';
 import LinkConstants from '@/constants/LinkConstants';
 import { Trans } from 'react-i18next';
+import { Link } from 'react-router';
 
 const Entry = ['nick', 'description', 'email', 'setting_profile', 'language_file'];
 
-const FieldOptionGetter = (moduleT: UI.ModuleTranslator) => {
+export const UserFieldOptionGetter = (moduleT: UI.ModuleTranslator) => {
   const onFieldSetting: FormFieldSettingHandler = (id, fieldOptions, formValue) => {
     if (id === 'setting_profile') {
       let message;
@@ -95,7 +96,10 @@ application into a new language, please see the \
 
 const UserPage: React.FC<SettingPageProps> = ({ moduleT }) => (
   <div>
-    <RemoteSettingForm keys={Entry} onFieldSetting={FieldOptionGetter(moduleT)} />
+    <RemoteSettingForm keys={Entry} onFieldSetting={UserFieldOptionGetter(moduleT)} />
+    <p>
+      <Link to="/setup">{moduleT.translate('Open the setup wizard')}</Link>
+    </p>
   </div>
 );
 
