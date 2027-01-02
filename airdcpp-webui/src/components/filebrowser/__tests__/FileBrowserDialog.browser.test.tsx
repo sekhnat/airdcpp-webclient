@@ -233,6 +233,9 @@ describe('FileBrowserDialog', () => {
         expect(container.querySelector('.ui.action.input.visible')).toBeFalsy();
       });
 
+      // Wait for the new directory to be opened
+      await waitFor(() => expect(getByText('New directory')).toBeTruthy());
+
       // Select the new directory
       clickButton('Select', getByRole);
 
