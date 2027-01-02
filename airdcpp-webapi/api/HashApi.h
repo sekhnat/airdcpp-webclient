@@ -44,6 +44,7 @@ namespace webserver {
 
 		api_return handleOptimize(ApiRequest& aRequest);
 		api_return handleGetDbStatus(ApiRequest& aRequest);
+		api_return handleGetDbStats(ApiRequest& aRequest);
 		api_return handleGetStats(ApiRequest& aRequest);
 
 		api_return handleRenamePath(ApiRequest& aRequest);

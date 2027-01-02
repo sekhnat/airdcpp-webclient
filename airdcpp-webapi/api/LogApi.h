@@ -9,6 +9,7 @@
 #include <api/base/ApiModule.h>
 
 #include <airdcpp/core/header/typedefs.h>
+#include <airdcpp/events/LogManager.h>
 
 
 namespace webserver {
@@ -22,7 +23,7 @@ namespace webserver {
 		api_return handleSearch(ApiRequest& aRequest);
 		api_return handleFind(ApiRequest& aRequest);
 
-		static string getHubLogPath(const string& aHubUrl) noexcept;
+		static string getHubLogPath(const string& aHubUrl, LogManager::Area aArea) noexcept;
 		static string getUserLogPath(const HintedUser& aUser) noexcept;
 	};
 }

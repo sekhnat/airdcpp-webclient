@@ -9,6 +9,7 @@
 #include <api/common/SettingUtils.h>
 
 #include <airdcpp/connection/ConnectionManager.h>
+#include <airdcpp/connection/ThrottleManager.h>
 #include <airdcpp/core/geo/GeoManager.h>
 #include <airdcpp/core/io/File.h>
 #include <airdcpp/core/localization/Localization.h>
@@ -110,6 +111,36 @@ namespace {
 
 		require(getSetting("slow_remove_mode").getEnumOptions().size() == 3 && getSetting("prio_auto_mode").getEnumOptions().size() == 3, "Wrong enum options");
 		require(!isValid(getSetting("slow_disconnect_default"), 1) && !isValid(getSetting("slow_disconnect_speed"), "fast"), "A value with a wrong type was accepted");
+	}
+
+	// The alternative limits are used only during the selected hours
+	void testLimitsInUse() {
+		auto settings = SettingsManager::getInstance();
+		const auto isAlternative = [] {
+			const auto download = ThrottleManager::getCurSetting(SettingsManager::MAX_DOWNLOAD_SPEED_MAIN) == SettingsManager::MAX_DOWNLOAD_SPEED_ALTERNATE;
+			const auto upload = ThrottleManager::getCurSetting(SettingsManager::MAX_UPLOAD_SPEED_MAIN) == SettingsManager::MAX_UPLOAD_SPEED_ALTERNATE;
+			require(download == upload, "Different limits for downloads and uploads");
+			return download;
+		};
+
+		require(!isAlternative(), "Alternative limits are used by default");
+
+		settings->set(SettingsManager::TIME_DEPENDENT_THROTTLE, true);
+		const auto now = time(nullptr);
+
+		// The hour may change during the test
+		const auto hour = localtime(&now)->tm_hour;
+		const auto setHours = [&](int aStart, int aEnd) {
+			settings->set(SettingsManager::BANDWIDTH_LIMIT_START, (hour + aStart) % 24);
+			settings->set(SettingsManager::BANDWIDTH_LIMIT_END, (hour + aEnd) % 24);
+		};
+
+		setHours(23, 2);
+		require(isAlternative(), "Alternative limits aren't used");
+		setHours(3, 20);
+		require(!isAlternative(), "Alternative limits are used at a wrong time");
+
+		settings->set(SettingsManager::TIME_DEPENDENT_THROTTLE, false);
 	}
 
 	void testConnectionAttempts() {
@@ -243,6 +274,8 @@ int main() {
 		testDefinitions();
 		currentStep = "limits";
 		testLimits();
+		currentStep = "limits in use";
+		testLimitsInUse();
 		currentStep = "connection attempts";
 		testConnectionAttempts();
 		currentStep = "countries";

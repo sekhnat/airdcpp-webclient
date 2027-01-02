@@ -33,6 +33,9 @@ namespace webserver {
 		api_return handleListItems(ApiRequest& aRequest);
 		api_return handlePostDirectory(ApiRequest& aRequest);
 		api_return handleGetDiskInfo(ApiRequest& aRequest);
+#ifndef _WIN32
+		api_return handleGetVolumes(ApiRequest& aRequest);
+#endif
 
 		json serializeDirectoryContent(const string& aPath, bool aDirectoriesOnly);
 	};

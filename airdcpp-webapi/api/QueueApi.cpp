@@ -84,6 +84,7 @@ namespace webserver {
 		METHOD_HANDLER(Access::QUEUE_VIEW,	METHOD_GET,		(EXACT_PARAM("bundles"), RANGE_START_PARAM, RANGE_MAX_PARAM),			QueueApi::handleGetBundles);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), EXACT_PARAM("remove_completed")),				QueueApi::handleRemoveCompletedBundles);
 		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), EXACT_PARAM("priority")),						QueueApi::handleBundlePriorities);
+		METHOD_HANDLER(Access::QUEUE_EDIT,	METHOD_POST,	(EXACT_PARAM("bundles"), EXACT_PARAM("calculate_priorities")),			QueueApi::handleCalculateBundlePriorities);
 
 		METHOD_HANDLER(Access::DOWNLOAD,	METHOD_POST,	(EXACT_PARAM("bundles"), EXACT_PARAM("file")),							QueueApi::handleAddFileBundle);
 		METHOD_HANDLER(Access::DOWNLOAD,	METHOD_POST,	(EXACT_PARAM("bundles"), EXACT_PARAM("directory")),						QueueApi::handleAddDirectoryBundle);
@@ -316,6 +317,14 @@ namespace webserver {
 	api_return QueueApi::handleBundlePriorities(ApiRequest& aRequest) {
 		auto priority = Deserializer::deserializePriority(aRequest.getRequestBody(), true);
 		QueueManager::getInstance()->setPriority(priority);
+
+		return http::status::no_content;
+	}
+
+	api_return QueueApi::handleCalculateBundlePriorities(ApiRequest&) {
+		addAsyncTask([] {
+			QueueManager::getInstance()->calculateBundlePriorities(true);
+		});
 
 		return http::status::no_content;
 	}

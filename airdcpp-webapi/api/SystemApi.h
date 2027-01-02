@@ -60,6 +60,8 @@ namespace webserver {
 		api_return handleSetFinishAction(ApiRequest& aRequest);
 		api_return handleGetFinishActionOptions(ApiRequest& aRequest);
 
+		api_return handleGetResources(ApiRequest& aRequest);
+
 		void on(FinishActionManagerListener::ActionUpdated) noexcept override;
 #endif
 	};

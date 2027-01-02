@@ -26,6 +26,7 @@
 #include <web-server/JsonUtil.h>
 
 #include <airdcpp/hub/ClientManager.h>
+#include <airdcpp/util/LinkUtil.h>
 
 
 namespace webserver {
@@ -55,6 +56,7 @@ namespace webserver {
 		METHOD_HANDLER(Access::HUBS_EDIT, METHOD_POST,	(EXACT_PARAM("favorite")),	HubInfo::handleFavorite);
 		METHOD_HANDLER(Access::HUBS_EDIT, METHOD_POST,	(EXACT_PARAM("password")),	HubInfo::handlePassword);
 		METHOD_HANDLER(Access::HUBS_EDIT, METHOD_POST,	(EXACT_PARAM("redirect")),	HubInfo::handleRedirect);
+		METHOD_HANDLER(Access::HUBS_EDIT, METHOD_POST,	(EXACT_PARAM("connect_untrusted")),	HubInfo::handleConnectUntrusted);
 
 		METHOD_HANDLER(Access::HUBS_VIEW, METHOD_GET,	(EXACT_PARAM("counts")),	HubInfo::handleGetCounts);
 
@@ -162,6 +164,25 @@ namespace webserver {
 
 	api_return HubInfo::handleRedirect(ApiRequest&) {
 		client->doRedirect();
+		return http::status::no_content;
+	}
+
+	api_return HubInfo::handleConnectUntrusted(ApiRequest& aRequest) {
+		string error;
+		if (!LinkUtil::isSecure(client->getHubUrl())) {
+			error = "The address of the hub doesn't use encryption";
+		} else if (!SETTING(ALLOW_UNTRUSTED_HUBS)) {
+			error = "Connecting to untrusted hubs isn't allowed in the settings";
+		} else if (client->getConnectState() != Client::STATE_DISCONNECTED) {
+			error = "The hub isn't disconnected";
+		}
+
+		if (!error.empty()) {
+			aRequest.setResponseErrorStr(error);
+			return http::status::bad_request;
+		}
+
+		client->allowUntrustedConnect();
 		return http::status::no_content;
 	}
 

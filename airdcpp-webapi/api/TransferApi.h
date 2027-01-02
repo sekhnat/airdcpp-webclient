@@ -42,6 +42,7 @@ namespace webserver {
 
 		api_return handleGetTransferredBytes(ApiRequest& aRequest);
 		api_return handleGetTransferStats(ApiRequest& aRequest);
+		api_return handleSetLimits(ApiRequest& aRequest);
 		api_return handleForce(ApiRequest& aRequest);
 		api_return handleDisconnect(ApiRequest& aRequest);
 

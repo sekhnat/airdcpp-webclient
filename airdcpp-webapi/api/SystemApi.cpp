@@ -20,6 +20,7 @@
 #include <web-server/version.h>
 
 #include <web-server/JsonUtil.h>
+#include <web-server/ResourceInfo.h>
 #include <web-server/SystemUtil.h>
 #include <web-server/Timer.h>
 #include <web-server/WebServerManager.h>
@@ -34,6 +35,7 @@
 #include <airdcpp/core/localization/Localization.h>
 #include <airdcpp/core/thread/Thread.h>
 #include <airdcpp/core/timer/TimerManager.h>
+#include <airdcpp/util/SystemUtil.h>
 
 namespace webserver {
 	SystemApi::SystemApi(Session* aSession) : SubscribableApiModule(aSession, Access::ANY) {
@@ -61,6 +63,8 @@ namespace webserver {
 		METHOD_HANDLER(Access::ANY,		METHOD_GET,		(EXACT_PARAM("finish_action")),							SystemApi::handleGetFinishAction);
 		METHOD_HANDLER(Access::ADMIN,	METHOD_POST,	(EXACT_PARAM("finish_action")),							SystemApi::handleSetFinishAction);
 		METHOD_HANDLER(Access::ADMIN,	METHOD_GET,		(EXACT_PARAM("finish_action"), EXACT_PARAM("options")),	SystemApi::handleGetFinishActionOptions);
+
+		METHOD_HANDLER(Access::SETTINGS_VIEW, METHOD_GET, (EXACT_PARAM("resources")), SystemApi::handleGetResources);
 
 		aSession->getServer()->getFinishActionManager().addListener(this);
 #endif
@@ -172,6 +176,25 @@ namespace webserver {
 		aRequest.setResponseBody({
 			{ "options", options },
 			{ "command_path", FinishActionManager::getCommandPath() },
+		});
+		return http::status::ok;
+	}
+
+	api_return SystemApi::handleGetResources(ApiRequest& aRequest) {
+		const auto toJson = [](const auto& aValue) { return aValue ? json(*aValue) : json(nullptr); };
+		const auto memory = ResourceInfo::getMemory();
+		const auto processMemory = ResourceInfo::getProcessMemory();
+		const auto cpuName = ResourceInfo::getCpuName();
+
+		aRequest.setResponseBody({
+			{ "os", dcpp::SystemUtil::getOsVersion() },
+			{ "cpu", cpuName ? json(Text::sanitizeUtf8(*cpuName)) : json(nullptr) },
+			{ "system_uptime", toJson(ResourceInfo::getSystemUptimeSeconds()) },
+			{ "memory_total", toJson(memory.total) },
+			{ "memory_available", toJson(memory.available) },
+			{ "process_memory", toJson(processMemory.current) },
+			{ "process_memory_peak", toJson(processMemory.peak) },
+			{ "process_cpu_time", toJson(ResourceInfo::getProcessCpuSeconds()) },
 		});
 		return http::status::ok;
 	}

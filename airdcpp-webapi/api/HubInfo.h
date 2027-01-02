@@ -63,6 +63,7 @@ namespace webserver {
 		api_return handleFavorite(ApiRequest& aRequest);
 		api_return handlePassword(ApiRequest& aRequest);
 		api_return handleRedirect(ApiRequest& aRequest);
+		api_return handleConnectUntrusted(ApiRequest& aRequest);
 
 		api_return handleGetCounts(ApiRequest& aRequest);
 		api_return handleGetUsers(ApiRequest& aRequest);

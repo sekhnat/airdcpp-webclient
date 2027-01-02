@@ -94,7 +94,7 @@ namespace webserver {
 		return CODE_DEFERRED;
 	}
 
-	string LogApi::getHubLogPath(const string& aHubUrl) noexcept {
+	string LogApi::getHubLogPath(const string& aHubUrl, LogManager::Area aArea) noexcept {
 		ParamMap params;
 
 		// More parameters are available when the hub is open
@@ -105,7 +105,7 @@ namespace webserver {
 		}
 
 		params["hubURL"] = aHubUrl;
-		return LogManager::getInstance()->getPath(LogManager::CHAT, params);
+		return LogManager::getInstance()->getPath(aArea, params);
 	}
 
 	string LogApi::getUserLogPath(const HintedUser& aUser) noexcept {
@@ -128,11 +128,13 @@ namespace webserver {
 
 	api_return LogApi::handleFind(ApiRequest& aRequest) {
 		const auto& reqJson = aRequest.getRequestBody();
-		const auto type = *JsonUtil::getOptionalEnumField<string>("type", reqJson, true, { "hub", "user", "system", "downloads", "uploads" });
+		const auto type = *JsonUtil::getOptionalEnumField<string>("type", reqJson, true, { "hub", "hub_status", "user", "system", "downloads", "uploads" });
 
 		string fullPath;
 		if (type == "hub") {
-			fullPath = getHubLogPath(JsonUtil::getField<string>("hub_url", reqJson, false));
+			fullPath = getHubLogPath(JsonUtil::getField<string>("hub_url", reqJson, false), LogManager::CHAT);
+		} else if (type == "hub_status") {
+			fullPath = getHubLogPath(JsonUtil::getField<string>("hub_url", reqJson, false), LogManager::STATUS);
 		} else if (type == "user") {
 			fullPath = getUserLogPath(Deserializer::deserializeHintedUser(reqJson));
 		} else if (type == "system") {

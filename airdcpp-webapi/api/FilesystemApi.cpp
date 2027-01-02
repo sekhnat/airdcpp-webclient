@@ -23,10 +23,14 @@
 #include <api/common/Serializer.h>
 
 #include <web-server/JsonUtil.h>
+#include <web-server/ResourceInfo.h>
+#include <web-server/Session.h>
+#include <web-server/WebServerManager.h>
 
 #include <airdcpp/core/classes/Exception.h>
 #include <airdcpp/core/io/File.h>
 #include <airdcpp/util/PathUtil.h>
+#include <airdcpp/util/text/Text.h>
 
 #ifdef _WIN32
 #include <api/platform/windows/Filesystem.h>
@@ -40,6 +44,9 @@ namespace webserver {
 		METHOD_HANDLER(Access::ANY,				METHOD_POST, (EXACT_PARAM("disk_info")),	FilesystemApi::handleGetDiskInfo);
 		METHOD_HANDLER(Access::FILESYSTEM_VIEW, METHOD_POST, (EXACT_PARAM("list_items")),	FilesystemApi::handleListItems);
 		METHOD_HANDLER(Access::FILESYSTEM_EDIT, METHOD_POST, (EXACT_PARAM("directory")),	FilesystemApi::handlePostDirectory);
+#ifndef _WIN32
+		METHOD_HANDLER(Access::FILESYSTEM_VIEW, METHOD_GET, (EXACT_PARAM("volumes")),	FilesystemApi::handleGetVolumes);
+#endif
 	}
 
 	FilesystemApi::~FilesystemApi() {
@@ -114,6 +121,26 @@ namespace webserver {
 
 		return http::status::no_content;
 	}
+
+#ifndef _WIN32
+	api_return FilesystemApi::handleGetVolumes(ApiRequest& aRequest) {
+		// Network disks may take a while to respond
+		session->getServer()->addLongTask([complete = aRequest.defer()] {
+			auto ret = json::array();
+			for (const auto& volume : ResourceInfo::getVolumes()) {
+				ret.push_back({
+					{ "path", Text::sanitizeUtf8(volume.path) },
+					{ "free_space", volume.freeSpace },
+					{ "total_space", volume.totalSpace },
+				});
+			}
+
+			complete(http::status::ok, ret, nullptr);
+		});
+
+		return CODE_DEFERRED;
+	}
+#endif
 
 	api_return FilesystemApi::handleGetDiskInfo(ApiRequest& aRequest) {
 		const auto& reqJson = aRequest.getRequestBody();

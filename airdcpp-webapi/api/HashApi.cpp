@@ -23,7 +23,9 @@
 #include <airdcpp/settings/SettingsManager.h>
 
 #include <web-server/JsonUtil.h>
+#include <web-server/Session.h>
 #include <web-server/Timer.h>
+#include <web-server/WebServerManager.h>
 
 #include <api/HashApi.h>
 
@@ -46,6 +48,7 @@ namespace webserver {
 		HashManager::getInstance()->addListener(this);
 
 		METHOD_HANDLER(Access::SHARE_VIEW, METHOD_GET,	(EXACT_PARAM("database_status")),	HashApi::handleGetDbStatus);
+		METHOD_HANDLER(Access::SHARE_VIEW, METHOD_GET,	(EXACT_PARAM("database_stats")),	HashApi::handleGetDbStats);
 		METHOD_HANDLER(Access::SHARE_EDIT, METHOD_POST,	(EXACT_PARAM("optimize_database")),	HashApi::handleOptimize);
 
 		METHOD_HANDLER(Access::SHARE_VIEW, METHOD_GET,	(EXACT_PARAM("stats")),				HashApi::handleGetStats);
@@ -186,6 +189,17 @@ namespace webserver {
 	api_return HashApi::handleGetDbStatus(ApiRequest& aRequest) {
 		aRequest.setResponseBody(formatDbStatus(HashManager::getInstance()->maintenanceRunning()));
 		return http::status::ok;
+	}
+
+	api_return HashApi::handleGetDbStats(ApiRequest& aRequest) {
+		// This may take minutes with large databases
+		session->getServer()->addLongTask([complete = aRequest.defer()] {
+			complete(http::status::ok, {
+				{ "text", HashManager::getInstance()->getDbStats() },
+			}, nullptr);
+		});
+
+		return CODE_DEFERRED;
 	}
 
 	api_return HashApi::handleOptimize(ApiRequest& aRequest) {

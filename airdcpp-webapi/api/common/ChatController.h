@@ -34,10 +34,11 @@ namespace webserver {
 	class ChatController {
 	public:
 		ChatController(SubscribableApiModule* aModule, ChatHandlerBase* aChat, const string& aSubscriptionId, Access aViewPermission, Access aEditPermission, Access aSendPermission) :
-			subscriptionId(aSubscriptionId), apiModule(aModule), chat(aChat)
+			chat(aChat), subscriptionId(aSubscriptionId), apiModule(aModule), editPermission(aEditPermission)
 		{
 			MODULE_METHOD_HANDLER(aModule, aSendPermission, METHOD_POST, (EXACT_PARAM("chat_message")), ChatController::handlePostChatMessage);
-			MODULE_METHOD_HANDLER(aModule, aEditPermission, METHOD_POST, (EXACT_PARAM("status_message")), ChatController::handlePostStatusMessage);
+			// Messages that are visible to other users require the edit permission
+			MODULE_METHOD_HANDLER(aModule, aViewPermission, METHOD_POST, (EXACT_PARAM("status_message")), ChatController::handlePostStatusMessage);
 
 			MODULE_METHOD_HANDLER(aModule, aViewPermission, METHOD_GET, (EXACT_PARAM("messages"), RANGE_MAX_PARAM), ChatController::handleGetMessages);
 			MODULE_METHOD_HANDLER(aModule, aViewPermission, METHOD_POST, (EXACT_PARAM("messages"), EXACT_PARAM("read")), ChatController::handleSetRead);
@@ -158,7 +159,14 @@ namespace webserver {
 			const auto& reqJson = aRequest.getRequestBody();
 
 			auto message = Deserializer::deserializeChatStatusMessage(reqJson);
-			auto label = MessageUtils::parseStatusMessageLabel(aRequest.getSession());
+			const auto isOwnPrivate = message.type == LogMessage::Type::PRIVATE && !message.ownerId.empty() && message.ownerId == getCurrentSessionOwnerId();
+			if (!isOwnPrivate && !aRequest.getSession()->getUser()->hasPermission(editPermission)) {
+				aRequest.setResponseErrorStr("You are only allowed to post private messages for your own session");
+				return http::status::forbidden;
+			}
+
+			// The user knows who posted their own messages
+			auto label = isOwnPrivate ? Util::emptyString : MessageUtils::parseStatusMessageLabel(aRequest.getSession());
 			chat->statusMessage(message.message, message.severity, message.type, label, message.ownerId);
 			return http::status::no_content;
 		}
@@ -229,6 +237,7 @@ namespace webserver {
 		ChatHandlerBase* chat;
 		string subscriptionId;
 		SubscribableApiModule* apiModule;
+		const Access editPermission;
 	};
 }
 

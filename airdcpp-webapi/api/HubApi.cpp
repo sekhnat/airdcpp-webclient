@@ -180,6 +180,9 @@ namespace webserver {
 			{ "adc_users", stats.adcUsers },
 			{ "nmdc_users", stats.nmdcUsers },
 			{ "active_users", stats.activeUsers },
+			{ "operators", stats.operators },
+			{ "bots", stats.bots },
+			{ "hidden_users", stats.hiddenUsers },
 
 			{ "adc_down_per_user", stats.downPerAdcUser },
 			{ "adc_up_per_user", stats.upPerAdcUser },

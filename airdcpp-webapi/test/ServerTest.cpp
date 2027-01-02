@@ -8,6 +8,7 @@
 #include <web-server/FinishActionManager.h>
 #include <web-server/LogFileReader.h>
 #include <web-server/ProcessUtils.h>
+#include <web-server/ResourceInfo.h>
 
 #include <airdcpp/util/text/Text.h>
 
@@ -19,6 +20,7 @@
 #include <functional>
 #include <iostream>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -217,6 +219,58 @@ namespace {
 		::fclose(file);
 		require(files.empty(), "Open files were inherited");
 	}
+
+	void testMounts() {
+		std::istringstream stream(
+			"/dev/sda2 /home btrfs rw,subvol=/@home 0 0\n"
+			"/dev/sda2 / btrfs rw,subvol=/@ 0 0\n"
+			"proc /proc proc rw 0 0\n"
+			"tmpfs /tmp tmpfs rw 0 0\n"
+			"none /run/credentials tmpfs ro 0 0\n"
+			"/dev/loop1 /snap/core/1 squashfs ro 0 0\n"
+			"/dev/sdb1 /mnt/My\\040disk\\134x xfs rw 0 0\n"
+			"server:/export /mnt/nfs nfs4 rw 0 0\n"
+			"//server/share /mnt/smb cifs rw 0 0\n"
+			"overlay /data overlay rw 0 0\n"
+			"overlay /data2 overlay rw 0 0\n"
+			"tank /tank zfs rw 0 0\n"
+			"tank/media /tank/media zfs rw 0 0\n"
+			"/dev/disk3s1s1 /Mac apfs ro 0 0\n"
+			"/dev/disk3s5 /Mac/Data apfs rw 0 0\n"
+			"\n"
+			"invalid\n"
+		);
+
+		const auto mounts = ResourceInfo::parseMounts(stream);
+		require(mounts.size() == 15, "Wrong mount count: " + std::to_string(mounts.size()));
+
+		std::string paths;
+		for (const auto& mount : ResourceInfo::filterMounts(mounts)) {
+			paths += mount.path + ",";
+		}
+
+		require(paths == "/,/Mac,/data,/data2,/mnt/My disk\\x,/mnt/nfs,/mnt/smb,/tank,", "Wrong disks: " + paths);
+	}
+
+	void testResources() {
+		std::istringstream fields("MemTotal:       100 kB\nMemAvailable:\t 50 kB\nmodel name\t: Test CPU: 2 GHz\nempty:\n");
+		require(ResourceInfo::parseField(fields, "MemAvailable") == "50 kB" && ResourceInfo::parseField(fields, "model name") == "Test CPU: 2 GHz", "Wrong fields");
+		require(!ResourceInfo::parseField(fields, "empty") && !ResourceInfo::parseField(fields, "missing"), "A missing field was found");
+
+		const auto memory = ResourceInfo::getMemory();
+		require(memory.total && memory.available && *memory.available > 0 && *memory.available <= *memory.total, "Wrong memory size");
+
+		const auto processMemory = ResourceInfo::getProcessMemory();
+		require(processMemory.peak && *processMemory.peak > 1024 * 1024 && *processMemory.peak < *memory.total, "Wrong memory usage");
+		require(!processMemory.current || *processMemory.current <= *processMemory.peak, "Wrong current memory usage");
+
+		const auto uptime = ResourceInfo::getSystemUptimeSeconds();
+		require(uptime && *uptime > 0 && ResourceInfo::getProcessCpuSeconds(), "Wrong times");
+
+		for (const auto& volume : ResourceInfo::getVolumes()) {
+			require(fs::is_directory(volume.path) && volume.totalSpace > 0 && volume.freeSpace >= 0 && volume.freeSpace <= volume.totalSpace, "Wrong disk: " + volume.path);
+		}
+	}
 #endif
 }
 
@@ -232,6 +286,8 @@ int main() {
 		testFinishTimer();
 		testCommandFile(root);
 		testProcesses();
+		testMounts();
+		testResources();
 #endif
 		std::cout << "Server tests passed\n";
 	} catch (const std::exception& e) {

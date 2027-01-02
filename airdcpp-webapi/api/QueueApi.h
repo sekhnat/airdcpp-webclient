@@ -79,6 +79,7 @@ namespace webserver {
 
 		api_return handleRemoveCompletedBundles(ApiRequest& aRequest);
 		api_return handleBundlePriorities(ApiRequest& aRequest);
+		api_return handleCalculateBundlePriorities(ApiRequest& aRequest);
 
 		api_return handleGetBundleSources(ApiRequest& aRequest);
 		api_return handleRemoveBundleSource(ApiRequest& aRequest);

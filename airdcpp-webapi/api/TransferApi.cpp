@@ -18,6 +18,7 @@
 
 #include "stdinc.h"
 
+#include <web-server/JsonUtil.h>
 #include <web-server/Timer.h>
 
 #include <api/TransferApi.h>
@@ -60,6 +61,7 @@ namespace webserver {
 		METHOD_HANDLER(Access::TRANSFERS, METHOD_GET,		(EXACT_PARAM("tranferred_bytes")),			TransferApi::handleGetTransferredBytes); // DEPRECATED (typo)
 		METHOD_HANDLER(Access::TRANSFERS, METHOD_GET,		(EXACT_PARAM("transferred_bytes")),			TransferApi::handleGetTransferredBytes);
 		METHOD_HANDLER(Access::TRANSFERS,	METHOD_GET,		(EXACT_PARAM("stats")),						TransferApi::handleGetTransferStats);
+		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_POST,	(EXACT_PARAM("limits")),					TransferApi::handleSetLimits);
 
 		timer->start(false);
 
@@ -130,6 +132,24 @@ namespace webserver {
 	api_return TransferApi::handleGetTransferStats(ApiRequest& aRequest) {
 		aRequest.setResponseBody(serializeTransferStats());
 		return http::status::ok;
+	}
+
+	api_return TransferApi::handleSetLimits(ApiRequest& aRequest) {
+		const auto& reqJson = aRequest.getRequestBody();
+		const auto download = JsonUtil::getOptionalRangeField<int>("limit_down", reqJson, false, 0, ThrottleManager::MAX_LIMIT);
+		const auto upload = JsonUtil::getOptionalRangeField<int>("limit_up", reqJson, !download, 0, ThrottleManager::MAX_LIMIT);
+
+		// Change the alternative limits if they are in use
+		if (download) {
+			ThrottleManager::setSetting(ThrottleManager::getCurSetting(SettingsManager::MAX_DOWNLOAD_SPEED_MAIN), *download);
+		}
+
+		if (upload) {
+			ThrottleManager::setSetting(ThrottleManager::getCurSetting(SettingsManager::MAX_UPLOAD_SPEED_MAIN), *upload);
+		}
+
+		SettingsManager::getInstance()->save();
+		return http::status::no_content;
 	}
 
 	json TransferApi::serializeTransferStats() const noexcept {
